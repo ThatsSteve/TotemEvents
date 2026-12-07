@@ -13,7 +13,6 @@ import { leggiFileExcel } from './excel.js';
 import { confronta, pacchettoDaJson } from './confronto.js';
 import { creaCollegamento } from './collegamento.js';
 import { generaExcel } from './excel-scrivi.js';
-import { NOTA_PRECISIONE } from './luoghi.js';
 import { vistaTabella } from './viste/tabella.js';
 
 const NUMERI = ['Nessun', 'Un', 'Due', 'Tre', 'Quattro', 'Cinque', 'Sei', 'Sette', 'Otto', 'Nove', 'Dieci'];
@@ -377,10 +376,11 @@ function piedeElenco(store, filtri, btnEspandi) {
 function prossimi({ store, filtri, selezione, vista, liste, azzeraRicerca }) {
   const el = h('section', { class: 'prossimi vetro', 'aria-label': 'Prossimi eventi' });
   const maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
-  // porta l'evento nell'elenco: se i filtri lo nascondono, passa al suo anno senza filtri
+  // porta l'evento nell'elenco (se i filtri lo nascondono, passa al suo anno senza filtri) e apre la sua pagina
   const vai = (ev) => {
     if (!filtri.applica(store.elenca('eventi')).some((e) => e.id === ev.id)) { azzeraRicerca(); filtri.azzera(); filtri.imposta('anno', annoDi(ev)); }
     selezione.imposta(ev.id);
+    vista.apri(ev);
   };
   const aggiorna = () => {
     const oggi = oggiIso();
@@ -392,7 +392,7 @@ function prossimi({ store, filtri, selezione, vista, liste, azzeraRicerca }) {
       const manca = quandoManca(ev, oggi);
       const dove = [ev.citta, ev.paese].filter(Boolean).join(', ');
       return h('article', { class: i === 0 ? 'prossimo primo' : 'prossimo', dataset: { stato: ev.stato } },
-        h('button', { class: 'apri-prossimo', type: 'button', onclick: () => vai(ev), title: 'Mostra nell’elenco' },
+        h('button', { class: 'apri-prossimo', type: 'button', onclick: () => vai(ev), title: 'Apri la pagina dell’evento' },
           h('span', { class: 'manca' }, i === 0 ? maiuscola(manca) : `Poi, ${manca}`),
           h('span', { class: 'nome-prossimo' }, ev.nome),
           h('span', { class: 'quando-prossimo' }, [periodo(ev), dove].filter(Boolean).join(', '))),
@@ -416,13 +416,19 @@ function scena({ store, filtri, selezione, vista }) {
   const cartellino = h('div', { class: 'cartellino vetro-alto', 'aria-live': 'polite' });
   // sotto i 1280 px il globo non occupa la pagina: si apre a tutto schermo con «Mappa» e si chiude con la X o con Esc
   const btnChiudi = h('button', { class: 'btn icona tondo vetro-alto chiudi-mappa', type: 'button', 'aria-label': 'Chiudi la mappa', onclick: () => apriMappa(false) }, icona('chiudi'));
-  const el = h('section', { class: 'scena', 'aria-label': 'Globo' }, mappa, h('div', { class: 'scena-azioni' }, btnChiudi), cartellino);
+  // + e −: lo zoom anche senza rotella o due dita (P: comandi visibili, bersaglio da 44 px)
+  const zoom = h('div', { class: 'zoom-globo vetro-alto', role: 'group', 'aria-label': 'Zoom del globo' },
+    h('button', { class: 'btn icona nudo', type: 'button', 'aria-label': 'Avvicina', title: 'Avvicina', onclick: () => globo?.zoom(1) }, icona('piu')),
+    h('button', { class: 'btn icona nudo', type: 'button', 'aria-label': 'Allontana', title: 'Allontana', onclick: () => globo?.zoom(-1) }, icona('meno')));
+  const el = h('section', { class: 'scena', 'aria-label': 'Globo' }, mappa, h('div', { class: 'scena-azioni' }, btnChiudi, zoom), cartellino);
   let globo = null;
   let gruppoAperto = null;
+  let disegnato = '';
   const STACCATA = window.matchMedia('(max-width: 1279px)');
   function apriMappa(si) {
     el.classList.toggle('aperta', si);
     document.documentElement.classList.toggle('mappa-aperta', si);
+    if (!si) gruppoAperto = null;
     if (si) { globo?.ridimensiona?.(); btnChiudi.focus(); }
     disegnaCartellino();
   }
@@ -430,29 +436,31 @@ function scena({ store, filtri, selezione, vista }) {
   STACCATA.addEventListener('change', () => { if (!STACCATA.matches) apriMappa(false); else disegnaCartellino(); });
 
   const visibili = () => filtri.applica(store.elenca('eventi'));
-  const riga = (ev) => h('button', { class: 'voce-gruppo', type: 'button', onclick: () => selezione.imposta(ev.id) }, segno(ev.stato), h('span', {}, ev.nome), h('small', {}, periodo(ev)));
+  // dal gruppo si apre direttamente la pagina dell'evento, come da ogni altro punto dell'app
+  const riga = (ev) => h('button', { class: 'voce-gruppo', type: 'button', onclick: () => apriEvento(ev.id) }, segno(ev.stato), h('span', {}, ev.nome), h('small', {}, periodo(ev)));
+  /** Sceglie l'evento (il globo ci vola sopra) e apre la sua pagina. Dal globo aspetta la fine del volo, così si vede dove si è. */
+  function apriEvento(id, { dopoVolo = false } = {}) {
+    gruppoAperto = null;
+    selezione.imposta(id);
+    disegnaCartellino();
+    const ev = store.leggi('eventi', id);
+    if (!ev) return;
+    if (dopoVolo && globo) globo.dopoVolo(() => { if (selezione.id === id && !document.querySelector('dialog[open]')) vista.apri(ev); });
+    else vista.apri(ev);
+  }
 
+  /**
+   * Il cartellino resta solo per due casi: l'invito con la legenda e i punti raggruppati.
+   * L'evento scelto non ha più un riquadro sul globo: si apre la sua pagina.
+   * L'animazione d'ingresso riparte solo quando cambia ciò che il cartellino mostra, non a ogni ridisegno.
+   */
   function disegnaCartellino() {
-    const ev = selezione.id && store.leggi('eventi', selezione.id);
+    const tipo = gruppoAperto ? 'gruppo' : 'vuoto';
+    const chiave = gruppoAperto ? `gruppo:${gruppoAperto.join(',')}` : 'vuoto';
     svuota(cartellino);
-    cartellino.dataset.tipo = ev ? 'evento' : gruppoAperto ? 'gruppo' : 'vuoto';
-    cartellino.classList.remove('entra'); void cartellino.offsetWidth; cartellino.classList.add('entra');
-    if (ev) {
-      const p = globo?.posizione(ev.id);
-      const dove = [ev.luogo, ev.citta, ev.paese].filter(Boolean).join(', ');
-      aggiungi(cartellino, [
-        h('div', { class: 'capo-cartellino' }, h('h2', { class: 'nome-evento' }, ev.nome),
-          h('button', { class: 'btn icona nudo', type: 'button', 'aria-label': 'Chiudi e torna alla vista d’insieme', onclick: () => selezione.imposta(null) }, icona('chiudi'))),
-        h('p', { class: 'quando-dove' }, [periodo(ev) || 'Data da indicare', dove || 'Luogo da indicare'].join(', ')),
-        globo && h('p', { class: 'nota' }, p ? NOTA_PRECISIONE[p.precisione] : 'Non è ancora sul globo: manca il paese'),
-        h('div', { class: 'cambia-stato', role: 'group', 'aria-label': 'Stato' }, STATI.map((s) => h('button', { type: 'button', dataset: { stato: s }, 'aria-pressed': String(ev.stato === s),
-          onclick: () => { if (ev.stato !== s) store.salva('eventi', { ...ev, stato: s }, { etichetta: `Stato di «${ev.nome}»` }); } }, segno(s), s))),
-        h('div', { class: 'piede-cartellino' },
-          h('button', { class: 'btn', type: 'button', onclick: () => vista.apri(ev) }, 'Tutti i campi'),
-          STACCATA.matches && !el.classList.contains('aperta') ? h('button', { class: 'btn', type: 'button', onclick: () => apriMappa(true) }, icona('globo'), 'Sulla mappa') : null,
-          ev.sito && h('a', { class: 'btn nudo', href: ev.sito, target: '_blank', rel: 'noopener noreferrer' }, 'Sito ufficiale', icona('apri'))),
-      ]);
-    } else if (gruppoAperto) {
+    cartellino.dataset.tipo = tipo;
+    if (chiave !== disegnato) { cartellino.classList.remove('entra'); void cartellino.offsetWidth; cartellino.classList.add('entra'); disegnato = chiave; }
+    if (gruppoAperto) {
       const eventi = gruppoAperto.map((id) => store.leggi('eventi', id)).filter(Boolean).sort((a, b) => String(a.inizio).localeCompare(String(b.inizio)));
       aggiungi(cartellino, [
         h('div', { class: 'capo-cartellino' }, h('h2', { class: 'nome-evento' }, `${quanti(eventi.length, 'evento', 'eventi')} in questo punto`),
@@ -469,15 +477,15 @@ function scena({ store, filtri, selezione, vista }) {
     }
   }
 
-  selezione.ascolta((id) => { gruppoAperto = null; disegnaCartellino(); if (globo) { if (id) globo.mostra(id); else globo.insieme(); } });
+  selezione.ascolta((id) => { if (id) gruppoAperto = null; disegnaCartellino(); if (globo) { if (id) globo.mostra(id); else globo.insieme(); } });
   store.ascolta((info) => { if (info.raccolte?.includes('eventi')) { if (selezione.id && !store.leggi('eventi', selezione.id)) selezione.imposta(null); globo?.aggiorna(); disegnaCartellino(); } });
-  filtri.ascolta(() => { globo?.aggiorna(); if (!selezione.id) disegnaCartellino(); });
+  filtri.ascolta(() => { globo?.aggiorna(); disegnaCartellino(); });
 
   disegnaCartellino();
   // il globo si carica dopo il primo disegno: l'elenco è subito utilizzabile
   import('./globo.js').then(({ creaGlobo }) => creaGlobo({ contenitore: mappa, eventi: visibili,
-    alClic: (id) => selezione.imposta(id),
-    alGruppo: (ids) => { selezione.imposta(null); gruppoAperto = ids; disegnaCartellino(); } }))
+    alClic: (id) => apriEvento(id, { dopoVolo: true }),
+    alGruppo: (ids) => { gruppoAperto = ids; disegnaCartellino(); } }))
     .then((g) => { globo = g; el.classList.add('pronta'); disegnaCartellino(); if (selezione.id) globo.mostra(selezione.id); })
     .catch(() => { mappa.append(h('p', { class: 'nota globo-assente' }, 'Il globo non è disponibile su questo dispositivo. L’elenco funziona lo stesso.')); });
   return { elemento: el, apriMappa };
@@ -572,6 +580,15 @@ async function avvia() {
       h('div', { class: 'azioni' }, pulsanteExcel(store, collegamento, scegliFile, filtri), tema(), scegliFile)),
     principale);
   document.getElementById('avvio')?.remove();
+  // coreografia d'apertura una volta sola: finita la salita dell'elenco la classe si toglie (con «riduci movimento» non parte affatto)
+  const radice = document.documentElement;
+  if (!FERMO.matches) {
+    radice.classList.add('apertura');
+    const lavoro = principale.querySelector('.lavoro');
+    const fine = () => radice.classList.remove('apertura');
+    lavoro.addEventListener('animationend', (e) => { if (e.target === lavoro) fine(); });
+    setTimeout(fine, 3000);   // se l'animazione non parte (scheda in secondo piano), la classe non resta appesa
+  }
   document.body.append(app);
   try { if (sessionStorage.getItem('totem-eventi-foglio')) espandi(true, { subito: true }); } catch { /* vista di serie */ }
   collegamento.riprendi();

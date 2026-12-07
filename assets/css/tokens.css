@@ -12,7 +12,7 @@
   --assi-titolo: "opsz" 144, "SOFT" 0, "WONK" 0;      /* MAIUSCOLO: titoli di vista */
   --assi-voce: "opsz" 48, "SOFT" 30, "WONK" 0;        /* corsivo: la voce narrativa */
   --assi-testo: "opsz" 14, "SOFT" 0, "WONK" 0;        /* tondo: testo e dati */
-  --peso-titolo: 300;
+  --peso-titolo: 440;   /* giro 7: a 300 i titoli su vetro e in corpo 26 si leggevano poco; resta sotto il peso forte */
   --peso-testo: 360;
   --peso-forte: 520;
   --traccia-titolo: 0.045em;

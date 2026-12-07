@@ -86,15 +86,16 @@ button.stato-pill.cambiabile:hover, .stato-cella:hover .stato-pill { border-styl
 .vista { min-height: 0; display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); grid-template-rows: auto minmax(0, 1fr);
   column-gap: var(--s6); row-gap: var(--s5); padding: var(--s5) 0 0 var(--margine); }
 .vista > :not(.scena) { grid-column: 1; min-width: 0; }
-.lavoro { grid-row: 2; min-height: 0; display: flex; flex-direction: column; margin-bottom: var(--s5); border-radius: var(--r-xl); overflow: hidden;
-  animation: sale var(--lento) var(--curva) calc(var(--ritardo) * 2) both; }
+.lavoro { grid-row: 2; min-height: 0; display: flex; flex-direction: column; margin-bottom: var(--s5); border-radius: var(--r-xl); overflow: hidden; }
+/* coreografia d'apertura: una volta sola, all'avvio (la classe si toglie a fine animazione, così tornando dal foglio non si ripete) */
+:root.apertura .lavoro { animation: sale var(--lento) var(--curva) calc(var(--ritardo) * 2) both; }
+:root.apertura .prossimi { animation: sale var(--lento) var(--curva) both; }
 .lavoro > * { flex: none; }
 .lavoro > .riquadro { flex: 1 1 0; }
 .riepilogo { font-size: var(--c-testo); }
 
 /* prossimi eventi, in apertura: il primo in grande, il secondo accanto */
-.prossimi { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); border-radius: var(--r-xl); overflow: hidden;
-  animation: sale var(--lento) var(--curva) both; }
+.prossimi { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); border-radius: var(--r-xl); overflow: hidden; }
 .prossimi > .voce { padding: var(--s5) var(--s6); font-size: var(--c-testo); }
 .prossimo { display: grid; align-content: space-between; gap: var(--s4); padding: var(--s5) var(--s6); min-width: 0; }
 .prossimo + .prossimo { border-left: var(--filo) solid var(--bordo-tenue); }
@@ -138,8 +139,12 @@ button.stato-pill.cambiabile:hover, .stato-cella:hover .stato-pill { border-styl
 .scena.pronta .mappa { opacity: 1; transform: none; }
 .mappa .maplibregl-canvas:focus-visible { outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
 .globo-assente { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--s6); text-align: center; }
-.scena-azioni { position: absolute; top: var(--s5); right: var(--margine); z-index: 1; display: flex; gap: var(--s2); }
+.scena-azioni { position: absolute; top: var(--s5); right: var(--margine); z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s3); }
 .scena-azioni .chiudi-mappa { display: none; }
+/* + e − impilati, come nelle mappe che si usano tutti i giorni; nascosti finché il globo non è pronto */
+.zoom-globo { display: grid; border-radius: var(--r-pill); visibility: hidden; opacity: 0; transition: opacity var(--lento) var(--curva); }
+.scena.pronta .zoom-globo { visibility: visible; opacity: 1; }
+.zoom-globo .btn { width: var(--bersaglio); height: var(--bersaglio); padding: 0; border-radius: var(--r-pill); }
 
 .cartellino { position: absolute; left: var(--s5); bottom: var(--s5); z-index: 1; width: min(var(--cartellino), calc(100% - var(--s5) * 2));
   display: grid; gap: var(--s3); padding: var(--s5); border-radius: var(--r-l); }
@@ -314,10 +319,9 @@ input[type="radio"]:checked::after { content: ""; width: 6px; height: 6px; borde
   background: var(--pieno); font-size: inherit; }
 .tabella tr.passato td { color: var(--testo-3); }
 .tabella tr.passato td.nome { color: var(--testo-2); }
-.tabella td.gesti { padding: 0 var(--s2) 0 0; width: 1px; }
-.tabella td.gesti .btn { color: var(--testo-3); opacity: 0; transition: opacity var(--rapido) var(--curva); }
-.tabella tr:is(:hover, :focus-within, .scelta) td.gesti .btn { opacity: 1; color: var(--testo); }
-@media (hover: none) { .tabella td.gesti .btn { opacity: 1; } }
+/* nell'elenco la riga intera apre la pagina dell'evento: la mano e il nome sottolineato lo dicono, come nei prossimi eventi */
+.tabella:not(.foglio) tbody tr[data-id] td { cursor: pointer; }
+.tabella:not(.foglio) tbody tr[data-id]:hover td.nome { text-decoration: underline; text-decoration-thickness: var(--filo); text-underline-offset: 0.2em; }
 /* ---------- foglio espanso: griglia come in Excel (le celle restano a spigolo vivo) ---------- */
 .tabella.foglio { width: max-content; min-width: 100%; }
 .tabella.foglio :is(td, thead th) { height: var(--riga-foglio); border-right: var(--filo) solid var(--bordo-tenue); border-bottom: var(--filo) solid var(--bordo-tenue); }
@@ -434,6 +438,11 @@ dialog.finestra::backdrop { background: var(--velo); animation: appare var(--med
 :root.in-transizione .scena { view-transition-name: scena; }
 :root.in-transizione .prossimi { view-transition-name: prossimi; }
 ::view-transition-group(*) { animation-duration: var(--lento); animation-timing-function: var(--curva); }
+/* la pagina resta ferma: si muovono solo i pannelli (prima tutta la pagina sfumava e il passaggio sembrava un lampo) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* l'elenco non si deforma: il contenuto resta alla sua misura, ancorato in alto a sinistra, e il riquadro lo scopre o lo copre */
+::view-transition-image-pair(lavoro) { overflow: clip; border-radius: var(--r-xl); }
+::view-transition-old(lavoro), ::view-transition-new(lavoro) { width: auto; height: auto; inset: 0 auto auto 0; animation-duration: var(--medio); }
 
 /* portatili (1280–1535 px): l'elenco prende più spazio, così stati e comandi stanno su una riga */
 @media (min-width: 1280px) and (max-width: 1535px) {
@@ -465,10 +474,10 @@ dialog.finestra::backdrop { background: var(--velo); animation: appare var(--med
   .scena-azioni .chiudi-mappa { display: inline-flex; }
   .scena-azioni { top: calc(var(--s4) + env(safe-area-inset-top)); right: var(--margine); }
   :root.mappa-aperta { overflow: hidden; }
-  /* il cartellino dell'evento scelto si vede anche a mappa chiusa: sale dal basso */
-  .cartellino { position: fixed; left: var(--margine); bottom: var(--s5); visibility: visible; z-index: 31; }
-  .cartellino[data-tipo="vuoto"] { display: none; }
-  .scena.aperta .cartellino[data-tipo="vuoto"] { display: grid; left: 0; }
+  /* il cartellino (invito o punti raggruppati) esiste solo a mappa aperta: l'evento scelto apre la sua pagina */
+  .cartellino { position: fixed; left: var(--margine); bottom: var(--s5); z-index: 31; }
+  .scena:not(.aperta) .cartellino { display: none; }
+  .scena.aperta .cartellino[data-tipo="vuoto"] { left: 0; }
 }
 @media (max-width: 1023px) {
   .testata { gap: var(--s3); }

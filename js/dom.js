@@ -28,6 +28,7 @@ export const svuota = (el) => { el.replaceChildren(); return el; };
 const DISEGNI = {
   cerca: 'M7 12.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM11 11l4 4',
   piu: 'M8 2v12M2 8h12',
+  meno: 'M2 8h12',
   chiudi: 'M3 3l10 10M13 3L3 13',
   annulla: 'M3 6h7a4 4 0 0 1 0 8H6M3 6l3-3M3 6l3 3',
   importa: 'M8 2v9M4.5 7.5 8 11l3.5-3.5M2 14h12',

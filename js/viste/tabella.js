@@ -135,6 +135,8 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
   function tastiCella(e, td, ev, campo) {
     const mosse = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
     if (mosse[e.key]) { e.preventDefault(); const dove = vicina(ev.id, campo.chiave, ...mosse[e.key]); vaiA(dove); if (dove.id !== ev.id) selezione.imposta(dove.id, 'tabella'); }
+    // nell'elenco Invio apre la pagina, come il clic; F2 modifica la cella. Nel foglio Invio modifica, come in Excel
+    else if (e.key === 'Enter' && !foglio && campo.lista !== 'stati') { e.preventDefault(); apri(ev); }
     else if (e.key === 'Enter' || e.key === 'F2') { e.preventDefault(); modifica(td, ev, campo); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { if (!campo.obbligatorio && !campo.calcolata && campo.lista !== 'stati') { e.preventDefault(); salvaCampo(ev, campo, campo.tipo === 'bool' ? false : ''); } }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -158,11 +160,15 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
     else td.append(testo || (foglio ? '' : '–'));      // nel foglio una cella vuota resta vuota, come in Excel
     if (!testo) td.setAttribute('aria-label', `${campo.nome}: vuoto`);
     td.addEventListener('click', () => {
-      // un clic sceglie l'evento (e il globo lo mostra); si modifica con doppio clic o Invio. Lo stato si cambia subito.
+      // Lo stato si cambia subito, da qui. Nell'elenco un clic apre la pagina dell'evento (e il globo ci vola sopra);
+      // nel foglio, come in Excel, un clic sceglie la cella e si modifica con doppio clic o Invio.
       selezione.imposta(ev.id, 'tabella');
-      if (campo.lista === 'stati') { attiva = { id: ev.id, chiave: campo.chiave }; modifica(td, ev, campo); } else vaiA({ id: ev.id, chiave: campo.chiave });
+      attiva = { id: ev.id, chiave: campo.chiave };
+      if (campo.lista === 'stati') modifica(td, ev, campo);
+      else if (foglio) vaiA(attiva);
+      else apri(ev);
     });
-    td.addEventListener('dblclick', () => modifica(td, ev, campo));
+    if (foglio) td.addEventListener('dblclick', () => modifica(td, ev, campo));
     td.addEventListener('keydown', (e) => { if (e.target === td) tastiCella(e, td, ev, campo); });
     td.addEventListener('focus', () => { attiva = { id: ev.id, chiave: campo.chiave }; });
     return td;
@@ -178,8 +184,7 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
         const c = COL[k];
         return h('th', { scope: 'col', dataset: { chiave: k }, class: eNumero(c) && 'numero', 'aria-sort': ordine.chiave === k ? (ordine.verso === 1 ? 'ascending' : 'descending') : null },
           h('button', { type: 'button', onclick: () => { ordine = { chiave: k, verso: ordine.chiave === k ? -ordine.verso : 1 }; ricorda(); disegna(); } }, c.nome, verso()));
-      }),
-      foglio ? null : h('th', { class: 'gesti', scope: 'col' }, h('span', { class: 'solo-lettori' }, 'Azioni')));
+      }));
     const corpo = h('tbody');
     let mese = null;
     elenco.forEach((ev, i) => {
@@ -187,18 +192,19 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
       if (perMese && m !== mese) {
         mese = m;
         const titolo = ev.inizio ? `${MESI[Number(m.slice(5)) - 1]}${filtri.stato.anno === 'tutti' ? ` ${m.slice(0, 4)}` : ''}` : 'Senza data';
-        corpo.append(h('tr', { class: 'mese' }, h('th', { colSpan: cols.length + 1, scope: 'rowgroup' }, titolo)));
+        corpo.append(h('tr', { class: 'mese' }, h('th', { colSpan: cols.length, scope: 'rowgroup' }, titolo)));
       }
       corpo.append(h('tr', { dataset: { id: ev.id, stato: ev.stato }, class: [passato(ev, oggi) && 'passato', selezione.id === ev.id && 'scelta'].filter(Boolean).join(' ') || null,
         'aria-selected': String(selezione.id === ev.id) },
       // nel foglio il numero di riga apre tutti i campi, come l'intestazione di riga di Excel
       foglio ? h('th', { class: 'n-riga', scope: 'row' }, h('button', { type: 'button', 'aria-label': `${i + 1}: tutti i campi di ${ev.nome}`, title: 'Tutti i campi', onclick: () => apri(ev) },
         h('span', {}, i + 1), icona('apri'))) : null,
-      cols.map((k) => cella(ev, COL[k], oggi)),
-      foglio ? null : h('td', { class: 'gesti' }, h('button', { class: 'btn icona nudo', type: 'button', 'aria-label': `Tutti i campi di ${ev.nome}`, title: 'Tutti i campi', onclick: () => apri(ev) }, icona('apri')))));
+      // nell'elenco tutta la riga apre la pagina dell'evento: la colonna con il pulsante «apri» non serve più
+      cols.map((k) => cella(ev, COL[k], oggi))));
     });
     return h('table', { class: foglio ? 'tabella foglio' : 'tabella' },
-      h('caption', { class: 'solo-lettori' }, 'Eventi. Frecce per spostarsi tra le celle, Invio per modificare, Esc per annullare.'), h('thead', {}, testa), corpo);
+      h('caption', { class: 'solo-lettori' }, foglio ? 'Eventi. Frecce per spostarsi tra le celle, Invio per modificare, Esc per annullare.'
+        : 'Eventi. Frecce per spostarsi, Invio per aprire la pagina dell’evento, F2 per modificare la cella.'), h('thead', {}, testa), corpo);
   }
 
   /** Nel foglio il numero di riga, lo stato e il nome restano fermi a sinistra mentre si scorre di lato. */
@@ -227,7 +233,7 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
         onclick: () => modifica(pill, ev, campoStato) }, segno(ev.stato), h('span', { class: 'testo-stato' }, ev.stato), icona('giu'));
       return h('li', { class: `scheda${passato(ev, oggi) ? ' passato' : ''}${selezione.id === ev.id ? ' scelta' : ''}`, dataset: { id: ev.id, stato: ev.stato } },
         h('button', { class: 'apri-scheda', type: 'button', 'aria-pressed': String(selezione.id === ev.id),
-          onclick: () => (selezione.id === ev.id ? apri(ev) : selezione.imposta(ev.id, 'tabella')) },
+          onclick: () => { selezione.imposta(ev.id, 'tabella'); apri(ev); } },
         h('span', { class: 'nome' }, ev.nome),
         h('span', { class: 'quando' }, [periodo(ev) || 'Senza data', [ev.citta, ev.paese].filter(Boolean).join(', ')].filter(Boolean).join(', '))),
         pill);

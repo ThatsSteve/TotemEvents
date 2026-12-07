@@ -197,9 +197,20 @@ export async function creaGlobo({ contenitore, eventi, alClic, alGruppo }) {
         const [x0, y0, x1, y1] = p.riquadro;
         const ampiezza = Math.max(x1 - x0, (y1 - y0) * 1.4);
         map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(1.6, Math.min(5, Math.log2(300 / Math.max(ampiezza, 0.5)))), duration: durata, essential: true });
-      } else map.flyTo({ center: [p.lon, p.lat], zoom: Math.max(map.getZoom(), 4.6), duration: durata, essential: true });
+      } else {
+        // avvicinamento deciso: almeno a scala di regione (zoom 5,5, circa 600 km di lato), e sempre più vicino di com'era
+        const zoom = Math.min(8, Math.max(5.5, map.getZoom() + 1.5));
+        map.flyTo({ center: [p.lon, p.lat], zoom, duration: durata, essential: true });
+      }
       return true;
     },
+    /** + e −: un passo di zoom, con la stessa curva del resto. */
+    zoom(passo) {
+      fermaGiro();
+      map.easeTo({ zoom: Math.min(9, Math.max(0.6, map.getZoom() + passo)), duration: FERMO.matches ? 0 : 400, essential: true });
+    },
+    /** Esegue fa() quando il globo ha finito di muoversi (subito se è fermo). */
+    dopoVolo(fa) { if (map.isMoving()) map.once('moveend', () => fa()); else fa(); },
     /** Torna alla vista d'insieme. */
     insieme() { scelto = null; segnaposto.remove(); map.flyTo({ center: [12, 34], zoom: zoomInsieme(), padding: margini(), duration: FERMO.matches ? 0 : 1200, essential: true }); },
     senzaPunto: () => eventi().filter((e) => !posizioni.has(e.id)).length,
