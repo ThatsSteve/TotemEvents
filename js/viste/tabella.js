@@ -183,7 +183,7 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
       cols.map((k) => {
         const c = COL[k];
         return h('th', { scope: 'col', dataset: { chiave: k }, class: eNumero(c) && 'numero', 'aria-sort': ordine.chiave === k ? (ordine.verso === 1 ? 'ascending' : 'descending') : null },
-          h('button', { type: 'button', onclick: () => { ordine = { chiave: k, verso: ordine.chiave === k ? -ordine.verso : 1 }; ricorda(); disegna(); } }, c.nome, verso()));
+          h('button', { type: 'button', onclick: () => { ordine = { chiave: k, verso: ordine.chiave === k ? -ordine.verso : 1 }; ricorda(); disegna(); } }, h('span', { class: 'testo-th' }, c.nome), verso()));
       }));
     const corpo = h('tbody');
     let mese = null;
@@ -206,6 +206,100 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
       h('caption', { class: 'solo-lettori' }, foglio ? 'Eventi. Frecce per spostarsi tra le celle, Invio per modificare, Esc per annullare.'
         : 'Eventi. Frecce per spostarsi, Invio per aprire la pagina dell’evento, F2 per modificare la cella.'), h('thead', {}, testa), corpo);
   }
+
+  /**
+   * Nel foglio tutte le colonne in vista, come «Adatta colonne» di Excel. Ogni colonna parte dalla sua misura naturale
+   * (il contenuto più lungo, già limitato da --cella-foglio). Se la somma supera lo spazio, si stringono solo le colonne
+   * lunghe, in proporzione a quanto possono cedere; nessuna scende sotto il minimo leggibile. Le colonne corte
+   * (stato, date, Gg) restano intere. Sotto la somma dei minimi (schermi stretti) il foglio torna a scorrere di lato.
+   * Il testo tagliato si legge per intero passando il mouse (title).
+   */
+  // Minimo leggibile (misurato il 7 dicembre 2026): a 56 px «Da chiudere» diventa «Da …» e le intestazioni una lettera.
+  // A 72 px si leggono date con l'anno, «Da chiudere», «Concorso…». Con 20 colonne il foglio entra intero da circa 1500 px di schermo
+  const MINIMO_COLONNA = 72;
+  const MINIMO_NOME = 180;       // provato 220: le celle tagliate salgono da 40 a 44 (la Tipologia perde più di quanto guadagni il nome)
+  const MINIMO_ESTREMO = 60;     // solo se altrimenti il foglio scorrerebbe di lato
+  const MINIMO_VUOTA = 48;      // colonna senza dati: resta l'inizio del titolo, il titolo intero passando il mouse
+  const CORTA = 104;            // una colonna che sta in 104 px non si stringe: «Da chiudere» (98), «Regno Unito» (97), «12 lug 2026»
+  const MASSIMO_COLONNA = 220;   // come --cella-foglio
+  const MASSIMO_NOME = 280;      // come --nome-foglio
+  let naturali = null;
+  let naturaliBrevi = null;      // con lo stato ridotto al solo segno
+  function misura(tabella) {
+    // a tabella larga zero ogni colonna prende la sua misura minima: il contenuto intero delle celle (che non vanno a capo)
+    // e la parola più lunga dell'intestazione (che a capo ci va)
+    tabella.querySelector('colgroup')?.remove();
+    tabella.style.tableLayout = ''; tabella.style.width = '';
+    tabella.classList.add('misura');
+    const testa = [...tabella.tHead.rows[0].cells];
+    const w = testa.map((th) => Math.min(Math.ceil(th.getBoundingClientRect().width), th.dataset.chiave === 'nome' ? MASSIMO_NOME : th.dataset.chiave === 'stato' ? Infinity : MASSIMO_COLONNA));
+    tabella.classList.remove('misura');
+    return w;
+  }
+  function adattaColonne(tabella) {
+    const testa = [...tabella.tHead.rows[0].cells];
+    if (!naturali) {
+      tabella.classList.remove('stato-breve');
+      naturali = misura(tabella);
+      tabella.classList.add('stato-breve');
+      naturaliBrevi = misura(tabella);
+      tabella.classList.remove('stato-breve');
+    }
+    const spazio = riquadro.clientWidth;
+    // colonne senza dati nelle righe in vista: larghe solo per il titolo, sono le prime a cedere
+    const vuote = testa.map((th) => Boolean(th.dataset.chiave) && [...tabella.querySelectorAll(`tbody td[data-chiave="${th.dataset.chiave}"]`)].every((td) => !td.textContent.trim()));
+    // le colonne corte con dati (numero, stato, date, Gg, Timing, paese) restano intere: si stringono solo le lunghe
+    const minimiDi = (nat) => testa.map((th, i) => (vuote[i] ? Math.min(nat[i], MINIMO_VUOTA)
+      : th.classList.contains('n-riga') || th.dataset.chiave === 'stato' || nat[i] <= CORTA ? nat[i]
+        : th.dataset.chiave === 'nome' ? MINIMO_NOME : MINIMO_COLONNA));
+    const somma = (l) => l.reduce((t, x) => t + x, 0);
+    // lo stato scende al solo segno (forma e colore, come sul globo) solo se altrimenti il foglio non entra
+    const breve = somma(naturali) > spazio && somma(minimiDi(naturali)) > spazio;
+    tabella.classList.toggle('stato-breve', breve);
+    const nat = breve ? naturaliBrevi : naturali;
+    // cede chi può, in proporzione a quanto può cedere, fino a togliere `quanto`
+    const cedi = (larg, minimi, quanto) => {
+      const cedibile = larg.reduce((t, x, i) => t + Math.max(0, x - minimi[i]), 0);
+      const togli = Math.min(quanto, cedibile);
+      return larg.map((x, i) => (x > minimi[i] && cedibile ? Math.floor(x - (x - minimi[i]) * (togli / cedibile)) : x));
+    };
+    let larghe = nat;
+    if (somma(nat) < spazio) {
+      // spazio in avanzo (schermi molto larghi): va alle colonne fermate al massimo, cioè quelle con testi lunghi (note, contatto, nome)
+      const lunghe = testa.map((th, i) => nat[i] >= (th.dataset.chiave === 'nome' ? MASSIMO_NOME : MASSIMO_COLONNA));
+      const quante = lunghe.filter(Boolean).length;
+      if (quante) { const in_piu = Math.floor((spazio - somma(nat)) / quante); larghe = nat.map((x, i) => (lunghe[i] ? x + in_piu : x)); }
+    } else if (somma(nat) > spazio) {
+      // prima le colonne vuote, fino a MINIMO_VUOTA; poi le colonne lunghe, fino al loro minimo
+      const minimi = minimiDi(nat);
+      larghe = cedi(nat, nat.map((x, i) => (vuote[i] ? minimi[i] : x)), somma(nat) - spazio);
+      // poi un tetto comune per le colonne lunghe: si accorciano prima le più larghe (note, contatto, nome), le medie restano intere
+      const livella = (fisse) => {
+        const con = (tetto) => larghe.map((x, i) => Math.max(fisse[i], Math.min(x, tetto)));
+        let basso = 0; let alto = Math.max(...larghe);
+        for (let k = 0; k < 20; k += 1) { const m = (basso + alto) / 2; if (somma(con(m)) > spazio) alto = m; else basso = m; }
+        return con(Math.floor(basso));
+      };
+      if (somma(larghe) > spazio) larghe = livella(larghe.map((x, i) => (vuote[i] ? x : minimi[i])));
+      // ultimo passo, se manca poco (schermi da 1440 px): le colonne lunghe scendono fino a MINIMO_ESTREMO invece di far scorrere il foglio
+      if (somma(larghe) > spazio) larghe = livella(larghe.map((x, i) => (vuote[i] || minimi[i] !== MINIMO_COLONNA ? x : Math.min(x, MINIMO_ESTREMO))));
+    }
+    // larghezze con il CSSOM (la Content-Security-Policy non ammette attributi style scritti nel markup)
+    const cols = h('colgroup', {}, larghe.map((w) => { const c = h('col'); c.style.width = `${w}px`; return c; }));
+    tabella.querySelector('colgroup')?.remove();
+    tabella.prepend(cols);
+    tabella.style.tableLayout = 'fixed';
+    tabella.style.width = `${Math.max(spazio, larghe.reduce((t, w) => t + w, 0))}px`;
+    // il testo tagliato si legge per intero al passaggio del mouse
+    for (const el of tabella.querySelectorAll('tbody td:not(.stato-cella), thead th[data-chiave] .testo-th')) {
+      const tagliato = el.scrollWidth > el.clientWidth + 1;
+      if (tagliato) el.title = el.textContent; else if (el.title === el.textContent) el.removeAttribute('title');
+    }
+  }
+  new ResizeObserver(() => {
+    const t = foglio && riquadro.querySelector('table.foglio');
+    if (t && naturali) { adattaColonne(t); fissaColonne(t); }
+  }).observe(riquadro);
 
   /** Nel foglio il numero di riga, lo stato e il nome restano fermi a sinistra mentre si scorre di lato. */
   function fissaColonne(tabella) {
@@ -257,7 +351,7 @@ export function vistaTabella({ store, filtri, liste, selezione }) {
     }
     const contenuto = aSchede() ? schede(elenco) : tabella(elenco);
     riquadro.append(contenuto);
-    if (foglio) fissaColonne(contenuto);
+    if (foglio) { naturali = null; adattaColonne(contenuto); fissaColonne(contenuto); }
     riquadro.scrollTo(scorrimento.x, scorrimento.y);
     if (!aSchede()) {
       const dentro = attiva && trova(attiva);

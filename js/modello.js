@@ -241,10 +241,18 @@ export function timing(ev, oggi = oggiIso()) {
   return m.charAt(0).toUpperCase() + m.slice(1);
 }
 /** Il contatto dell'organizzatore dalla rubrica: prima per evento collegato, poi per nome uguale (come il CERCA.VERT del file Excel). */
+/** Tutti i contatti di un evento: quelli legati al suo id e quelli che nella Rubrica portano il suo nome (la Rubrica scrive il nome, valido per ogni anno). */
+export function contattiDi(ev, contatti) {
+  const nome = String(ev.nome ?? '').trim().toLowerCase();
+  return contatti.filter((x) => x.evento === ev.id || String(x.evento ?? '').trim().toLowerCase() === nome);
+}
+
+/** Colonna «Contatto evento» del foglio: il primo contatto, come nel file Excel, e quanti altri ce ne sono. */
 export function contattoDi(ev, contatti) {
-  const nome = ev.nome.trim().toLowerCase();
-  const c = contatti.find((x) => x.evento === ev.id) ?? contatti.find((x) => String(x.evento).trim().toLowerCase() === nome);
-  return c ? [c.nome || c.organizzazione, c.email].filter(Boolean).join(', ') : '';
+  const [c, ...altri] = contattiDi(ev, contatti);
+  if (!c) return '';
+  const primo = [c.nome || c.organizzazione, c.email].filter(Boolean).join(', ');
+  return altri.length ? `${primo} e ${altri.length === 1 ? 'un altro' : `altri ${altri.length}`}` : primo;
 }
 
 /** I prossimi eventi da oggi in poi (in corso compresi), esclusi quelli a cui Totem non partecipa. */

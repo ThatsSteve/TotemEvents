@@ -420,7 +420,7 @@ function scena({ store, filtri, selezione, vista }) {
   const zoom = h('div', { class: 'zoom-globo vetro-alto', role: 'group', 'aria-label': 'Zoom del globo' },
     h('button', { class: 'btn icona nudo', type: 'button', 'aria-label': 'Avvicina', title: 'Avvicina', onclick: () => globo?.zoom(1) }, icona('piu')),
     h('button', { class: 'btn icona nudo', type: 'button', 'aria-label': 'Allontana', title: 'Allontana', onclick: () => globo?.zoom(-1) }, icona('meno')));
-  const el = h('section', { class: 'scena', 'aria-label': 'Globo' }, mappa, h('div', { class: 'scena-azioni' }, btnChiudi, zoom), cartellino);
+  const el = h('section', { class: 'scena', 'aria-label': 'Globo' }, mappa, h('div', { class: 'scena-azioni' }, btnChiudi), zoom, cartellino);
   let globo = null;
   let gruppoAperto = null;
   let disegnato = '';

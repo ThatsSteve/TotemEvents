@@ -139,18 +139,21 @@ button.stato-pill.cambiabile:hover, .stato-cella:hover .stato-pill { border-styl
 .scena.pronta .mappa { opacity: 1; transform: none; }
 .mappa .maplibregl-canvas:focus-visible { outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
 .globo-assente { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--s6); text-align: center; }
-.scena-azioni { position: absolute; top: var(--s5); right: var(--margine); z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: var(--s3); }
+.scena-azioni { position: absolute; top: var(--s5); right: var(--margine); z-index: 1; display: flex; gap: var(--s2); }
 .scena-azioni .chiudi-mappa { display: none; }
-/* + e − impilati, come nelle mappe che si usano tutti i giorni; nascosti finché il globo non è pronto */
-.zoom-globo { display: grid; border-radius: var(--r-pill); visibility: hidden; opacity: 0; transition: opacity var(--lento) var(--curva); }
+/* + e − impilati in basso a sinistra (richiesta del titolare, giro 8); nascosti finché il globo non è pronto.
+   Il cartellino parte alla loro destra, così non li copre */
+.scena { --zoom-x: var(--s5); --dopo-zoom: calc(var(--zoom-x) + var(--bersaglio) + var(--s3)); }
+.zoom-globo { position: absolute; left: var(--zoom-x); bottom: var(--s5); z-index: 1; display: grid; border-radius: var(--r-pill);
+  visibility: hidden; opacity: 0; transition: opacity var(--lento) var(--curva); }
 .scena.pronta .zoom-globo { visibility: visible; opacity: 1; }
 .zoom-globo .btn { width: var(--bersaglio); height: var(--bersaglio); padding: 0; border-radius: var(--r-pill); }
 
-.cartellino { position: absolute; left: var(--s5); bottom: var(--s5); z-index: 1; width: min(var(--cartellino), calc(100% - var(--s5) * 2));
+.cartellino { position: absolute; left: var(--dopo-zoom); bottom: var(--s5); z-index: 1; width: min(var(--cartellino), calc(100% - var(--dopo-zoom) - var(--s5)));
   display: grid; gap: var(--s3); padding: var(--s5); border-radius: var(--r-l); }
 .cartellino.entra { animation: entra var(--medio) var(--curva); }
 /* senza un evento scelto: solo l'invito, in corsivo, sotto il globo e senza riquadro */
-.cartellino[data-tipo="vuoto"] { left: 0; right: 0; width: auto; justify-items: center; gap: var(--s2); padding: 0 var(--s5); text-align: center;
+.cartellino[data-tipo="vuoto"] { left: var(--dopo-zoom); right: var(--zoom-x); width: auto; justify-items: center; gap: var(--s2); padding: 0; text-align: center;
   background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
 .cartellino[data-tipo="vuoto"] .voce { font-size: var(--c-voce); text-wrap: balance; }
 .cartellino[data-tipo="vuoto"] .legenda { justify-content: center; }
@@ -284,6 +287,8 @@ input[type="radio"]:checked::after { content: ""; width: 6px; height: 6px; borde
 .tabella thead th button { display: flex; align-items: center; gap: var(--s2); width: 100%; height: var(--riga-tabella); padding-inline: var(--s3);
   font-size: var(--c-etichetta); letter-spacing: var(--traccia-etichetta); text-transform: uppercase; color: var(--testo-3); }
 .tabella thead th button:hover, .tabella th[aria-sort] button { color: var(--testo); }
+.tabella th .testo-th { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tabella th .verso { flex: none; }
 .tabella th .verso { width: var(--s2); height: var(--s2); opacity: 0; fill: currentColor; stroke: none; transition: transform var(--rapido) var(--curva); }
 .tabella th[aria-sort] .verso { opacity: 1; }
 .tabella th[aria-sort="descending"] .verso { transform: rotate(180deg); }
@@ -328,6 +333,16 @@ input[type="radio"]:checked::after { content: ""; width: 6px; height: 6px; borde
 .tabella.foglio td { width: auto; max-width: var(--cella-foglio); padding: 0 var(--s2); }
 .tabella.foglio td.nome { font-size: var(--c-dato); min-width: var(--nome-foglio); max-width: var(--nome-foglio); }
 .tabella.foglio thead th button { height: var(--riga-foglio); padding-inline: var(--s2); }
+/* intestazioni del foglio su due righe al massimo: così una colonna vuota non è larga quanto il suo titolo («SCADENZA ISCRIZIONE») */
+.tabella.foglio thead th { white-space: normal; }
+/* nel foglio le intestazioni sono in tondo, come in Excel: in maiuscolo spaziato una colonna vuota era larga solo per il suo titolo */
+.tabella.foglio thead th button { height: auto; min-height: var(--riga-foglio); padding-block: var(--s1); text-align: left; letter-spacing: 0; text-transform: none; }
+.tabella.foglio th .testo-th { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: var(--riga-dato); }
+/* misura delle colonne (dura un istante, vedi adattaColonne in tabella.js) */
+.tabella.foglio.misura { width: 0 !important; min-width: 0; }
+/* quando lo spazio non basta, lo stato resta solo come segno: forma e colore bastano a leggerlo */
+.tabella.foglio.stato-breve .stato-pill { font-size: 0; gap: 0; padding-inline: var(--s2); }
+.tabella.foglio.stato-breve .stato-pill .ico { display: none; }
 .tabella.foglio .stato-pill { height: calc(var(--riga-foglio) - var(--s2)); }
 .tabella.foglio td:focus { outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
 .tabella.foglio .n-riga { width: var(--colonna-n); min-width: var(--colonna-n); padding: 0; text-align: center; font-weight: var(--peso-testo);
@@ -381,6 +396,15 @@ dialog.finestra::backdrop { background: var(--velo); animation: appare var(--med
 .riga-campo.larga { grid-column: 1 / -1; }
 .riga-campo .spunta { display: flex; align-items: center; gap: var(--s3); min-height: var(--controllo); font-size: var(--c-dato); }
 .errore { color: var(--rosso); font-size: var(--c-dato); }
+
+/* contatti dell'evento, dalla Rubrica: in sola lettura, affiancati quanto lo spazio permette */
+.elenco-contatti { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s4) var(--s5); }
+.contatto { display: grid; gap: var(--s1); align-content: start; min-width: 0; }
+.contatto .chi { font-weight: var(--peso-forte); }
+.contatto .dove-lavora { font-size: var(--c-dato); color: var(--testo-2); }
+.contatto .recapiti { display: grid; gap: var(--s1); font-size: var(--c-dato); overflow-wrap: anywhere; }
+.contatto .recapiti a { color: inherit; text-decoration: underline; text-decoration-thickness: var(--filo); text-underline-offset: 0.2em; }
+.nota-contatto { font-size: var(--c-dato); line-height: var(--riga-testo); color: var(--testo-2); }
 
 /* preparazione: fase › attività, da spuntare */
 .fasi-prep { display: grid; gap: var(--s4); }
@@ -475,9 +499,10 @@ dialog.finestra::backdrop { background: var(--velo); animation: appare var(--med
   .scena-azioni { top: calc(var(--s4) + env(safe-area-inset-top)); right: var(--margine); }
   :root.mappa-aperta { overflow: hidden; }
   /* il cartellino (invito o punti raggruppati) esiste solo a mappa aperta: l'evento scelto apre la sua pagina */
-  .cartellino { position: fixed; left: var(--margine); bottom: var(--s5); z-index: 31; }
+  .scena { --zoom-x: var(--margine); }
+  .zoom-globo { bottom: calc(var(--s5) + env(safe-area-inset-bottom)); }
+  .cartellino { position: fixed; left: var(--dopo-zoom); bottom: var(--s5); z-index: 31; }
   .scena:not(.aperta) .cartellino { display: none; }
-  .scena.aperta .cartellino[data-tipo="vuoto"] { left: 0; }
 }
 @media (max-width: 1023px) {
   .testata { gap: var(--s3); }
@@ -528,7 +553,7 @@ dialog.finestra::backdrop { background: var(--velo); animation: appare var(--med
   .vista.espansa .lavoro { margin-inline: calc(var(--margine) * -1); border-width: var(--filo) 0 0; border-radius: 0; }
   .cartellino { left: 0; right: 0; bottom: 0; width: auto; border-width: var(--filo) 0 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0;
     padding: var(--s4) var(--margine) calc(var(--s4) + env(safe-area-inset-bottom)); }
-  .cartellino[data-tipo="vuoto"] { padding: 0 var(--margine) calc(var(--s5) + env(safe-area-inset-bottom)); }
+  .cartellino[data-tipo="vuoto"] { padding: 0 0 calc(var(--s5) + env(safe-area-inset-bottom)); }
   .cambia-stato button { padding-inline: var(--s2); }
   .cartellino.entra { animation-name: sale; }
   .cartellino .nota { display: none; }

@@ -1,7 +1,7 @@
 // Finestre, avvisi e modulo dell'evento.
 
 import { h, icona, segno, aggiungi, svuota, idUnico, posizionaMenu } from './dom.js';
-import { CAMPI, vociDi, pulisci, normalizzaEvento, normalizzaAttivita, nuovoId, attivitaDi, statoPreparazione, dataBreve, oggiIso } from './modello.js';
+import { CAMPI, vociDi, pulisci, normalizzaEvento, normalizzaAttivita, nuovoId, attivitaDi, statoPreparazione, dataBreve, oggiIso, contattiDi } from './modello.js';
 import { scaricaIcs } from './calendario.js';
 
 /** Finestra modale (dialog nativo: trappola del fuoco ed Esc inclusi). Su telefono sale dal basso. */
@@ -104,6 +104,32 @@ export function sezionePreparazione({ store, evento, fasi }) {
   return { elemento: el, smetti, voce };
 }
 
+/**
+ * Contatti dell'evento dalla Rubrica, con le loro note: si leggono qui, si modificano nel file Excel.
+ * Solo testo (textContent): i dati arrivano da un file importato. Email e telefono sono link che apre chi li tocca, l'app non scrive a nessuno.
+ */
+function sezioneContatti({ store, evento }) {
+  const el = h('section', { class: 'gruppo contatti-evento' });
+  const disegna = () => {
+    const elenco = contattiDi(evento, store.elenca('contatti'));
+    const sito = (u) => (/^https?:\/\//i.test(u) ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')) : h('span', {}, u));
+    aggiungi(svuota(el), [h('h3', { class: 'etichetta' }, 'Contatti'),
+      elenco.length ? h('ul', { class: 'elenco-contatti' }, elenco.map((c) => h('li', { class: 'contatto' },
+        h('p', { class: 'chi' }, c.nome || c.organizzazione || 'Contatto senza nome'),
+        [c.nome && c.organizzazione, c.ruolo].some(Boolean) && h('p', { class: 'dove-lavora' }, [c.nome ? c.organizzazione : '', c.ruolo].filter(Boolean).join(', ')),
+        h('p', { class: 'recapiti' },
+          c.email && h('a', { href: `mailto:${c.email}` }, c.email),
+          c.telefono && h('a', { href: `tel:${c.telefono.replace(/[^\d+]/g, '')}` }, c.telefono),
+          c.web && sito(c.web)),
+        c.note && h('p', { class: 'nota-contatto' }, c.note),
+        c.ultimoContatto && h('p', { class: 'nota' }, `Ultimo contatto ${dataBreve(c.ultimoContatto)}`))))
+        : h('p', { class: 'nota' }, store.conta('contatti') ? 'Nessun contatto in Rubrica per questo evento.' : 'La Rubrica non è sul dispositivo: si carica con «Excel» › «Importa da un file».')]);
+  };
+  const smetti = store.ascolta((info) => { if (info.raccolte?.includes('contatti')) disegna(); });
+  disegna();
+  return { elemento: el, smetti };
+}
+
 /** Modulo completo dell'evento: tutti i campi e, per un evento già salvato, la preparazione. */
 export function moduloEvento({ store, liste, evento = null, alSalvare, alDuplicare, alEliminare, preparazione = false }) {
   const nuovo = !evento;
@@ -112,7 +138,9 @@ export function moduloEvento({ store, liste, evento = null, alSalvare, alDuplica
   const errore = h('p', { class: 'errore', role: 'alert', hidden: true });
   const gruppi = ['Evento', 'Partecipazione', 'Logistica', 'Budget', 'Note', 'Verifica'];
   const prep = nuovo ? null : sezionePreparazione({ store, evento: base, fasi: liste?.fasi ?? [] });
-  const corpo = gruppi.map((g) => g === 'Logistica' && prep ? [prep.elemento, gruppoCampi(g)] : gruppoCampi(g));
+  // i contatti seguono la partecipazione: chi sentire viene subito dopo se si va
+  const rubrica = nuovo ? null : sezioneContatti({ store, evento: base });
+  const corpo = gruppi.map((g) => [g === 'Logistica' && prep ? prep.elemento : null, gruppoCampi(g), g === 'Partecipazione' && rubrica ? rubrica.elemento : null]);
   function gruppoCampi(g) { return h('section', { class: 'gruppo' },
     h('h3', { class: 'etichetta' }, g),
     h('div', { class: 'griglia-campi' }, CAMPI.filter((c) => c.gruppo === g).map((c) => {
@@ -136,7 +164,7 @@ export function moduloEvento({ store, liste, evento = null, alSalvare, alDuplica
   const d = finestra({
     titolo: nuovo ? 'Nuovo evento' : base.nome,
     voce: nuovo ? 'Bastano il nome e la data: il resto si completa dopo' : null,
-    alChiudere: () => prep?.smetti(),
+    alChiudere: () => { prep?.smetti(); rubrica?.smetti(); },
     corpo: aggiungi(h('form', { class: 'corpo-modulo', onsubmit: (e) => { e.preventDefault(); salva(); } }), [corpo, errore, h('button', { type: 'submit', hidden: true })]),
     piede: [!nuovo && alDuplicare && h('button', { class: 'btn nudo sinistra', type: 'button', onclick: () => { d.close(); alDuplicare(base); } }, icona('duplica'), 'Duplica'),
       !nuovo && alEliminare && h('button', { class: 'btn nudo', type: 'button', onclick: () => { d.close(); alEliminare(base); } }, icona('elimina'), 'Elimina'),
