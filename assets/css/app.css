@@ -1,0 +1,568 @@
+/* Totem Eventi: vetro monocromo, angoli arrotondati come nel configuratore, nessuna ombra. Tutti i valori vengono da tokens.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { font-family: var(--font); font-variation-settings: var(--assi-testo); font-weight: var(--peso-testo); font-size: 100%;
+  line-height: var(--riga-testo); color: var(--testo); background: var(--fondo); -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100dvh; font-variant-numeric: lining-nums tabular-nums; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; font-variation-settings: inherit; color: inherit; letter-spacing: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: var(--filo); }
+:focus-visible { outline: var(--fuoco) solid var(--testo); outline-offset: var(--fuoco); }
+[hidden] { display: none !important; }
+.solo-lettori { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- le tre voci ---------- */
+.titolo { font-variation-settings: var(--assi-titolo); font-weight: var(--peso-titolo); font-size: var(--c-titolo); line-height: var(--riga-titolo);
+  letter-spacing: var(--traccia-titolo); text-transform: uppercase; }
+.sezione, .nome-evento { font-variation-settings: var(--assi-titolo); font-weight: var(--peso-titolo); font-size: var(--c-sezione); line-height: var(--riga-dato);
+  letter-spacing: var(--traccia-titolo); text-transform: uppercase; }
+.voce, .quando-dove { font-style: italic; font-variation-settings: var(--assi-voce); font-size: var(--c-voce); line-height: var(--riga-voce); color: var(--testo-2); }
+.etichetta { font-size: var(--c-etichetta); letter-spacing: var(--traccia-etichetta); text-transform: uppercase; color: var(--testo-3); line-height: var(--riga-dato); }
+.nota { font-size: var(--c-dato); line-height: var(--riga-testo); color: var(--testo-3); }
+
+/* ---------- stati: gli unici colori, sempre insieme a una forma e a una parola ---------- */
+[data-stato="Confermato"] { --stato: var(--verde); }
+[data-stato="Da decidere"] { --stato: var(--grigio); }
+[data-stato="Non partecipa"] { --stato: var(--rosso); }
+.segno { flex: none; width: var(--segno); height: var(--segno); display: inline-block; color: var(--stato); }
+
+.stato-pill { display: inline-flex; align-items: center; gap: var(--s2); height: var(--pillola); padding-inline: var(--s2) var(--s3); white-space: nowrap; border-radius: var(--r-pill);
+  font-size: var(--c-dato); line-height: 1; border: var(--filo) solid color-mix(in srgb, var(--stato) 55%, transparent);
+  background: color-mix(in srgb, var(--stato) var(--tinta-stato), transparent); transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva); }
+.stato-pill[data-stato="Confermato"] { background: var(--verde); border-color: var(--verde); color: var(--su-pieno); font-weight: var(--peso-forte); }
+.stato-pill[data-stato="Confermato"] .segno { color: var(--su-pieno); }
+.stato-pill[data-stato="Da decidere"] { border-style: dashed; background: none; color: var(--testo-2); }
+.stato-pill[data-stato="Non partecipa"] { color: var(--testo); }
+/* lo stato si cambia da qui: la freccia lo dice, il passaggio del mouse lo conferma */
+.stato-pill.cambiabile { padding-inline-end: var(--s2); cursor: pointer; }
+.stato-pill .ico { width: var(--segno); height: var(--segno); margin-left: calc(var(--s1) * -1); opacity: 0.7; }
+button.stato-pill.cambiabile:hover, .stato-cella:hover .stato-pill { border-style: solid; border-color: var(--stato); }
+
+/* ---------- vetro ---------- */
+.vetro { background: linear-gradient(180deg, var(--vetro-luce), var(--vetro) var(--s9)); border: var(--filo) solid var(--bordo-vetro); border-top-color: var(--riflesso);
+  -webkit-backdrop-filter: blur(var(--sfoca)) saturate(var(--satura)); backdrop-filter: blur(var(--sfoca)) saturate(var(--satura)); }
+.vetro-alto { background: linear-gradient(180deg, var(--vetro-luce), var(--vetro-alto) var(--s8)); border: var(--filo) solid var(--bordo-vetro); border-top-color: var(--riflesso);
+  -webkit-backdrop-filter: blur(var(--sfoca)) saturate(var(--satura)); backdrop-filter: blur(var(--sfoca)) saturate(var(--satura)); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .vetro, .vetro-alto { background: var(--pieno); }
+}
+
+.fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(70vmax 70vmax at 82% -12%, var(--luce-1), transparent 62%),
+    radial-gradient(60vmax 60vmax at -8% 108%, var(--luce-2), transparent 60%),
+    radial-gradient(40vmax 40vmax at 30% 40%, var(--luce-3), transparent 70%),
+    var(--fondo); }
+
+/* ---------- struttura: a sinistra dove sono, cosa arriva e l'elenco; a destra il globo ---------- */
+.app { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.testata { display: flex; align-items: center; gap: var(--s5); height: var(--testata); padding-inline: var(--margine);
+  border-width: 0 0 var(--filo) 0; position: relative; z-index: 3; }
+/* «TOTEM EVENTI 2026»: il nome dello strumento e l'anno stanno nella testata, il resto della pagina va agli eventi */
+.marchio-titolo { display: contents; }
+.marchio { display: flex; align-items: center; gap: var(--s3); min-height: var(--bersaglio); transition: opacity var(--rapido) var(--curva); }
+.marchio:hover { opacity: 0.7; }
+.marchio img { display: block; height: var(--marchio); width: auto; }
+.marchio span { font-variation-settings: var(--assi-titolo); font-weight: var(--peso-forte); font-size: var(--c-voce); line-height: 1; letter-spacing: var(--traccia-titolo); text-transform: uppercase; }
+/* logo nero sul tema chiaro, bianco sul tema scuro */
+.marchio .logo-su-scuro { display: none; }
+:root[data-tema="scuro"] .marchio .logo-su-chiaro { display: none; }
+:root[data-tema="scuro"] .marchio .logo-su-scuro { display: block; }
+.anno-vista { grid-area: anno; display: inline-flex; align-items: center; }
+.btn.anno-titolo { height: var(--bersaglio); padding: 0 var(--s2) 0 var(--s2); gap: var(--s1); border-color: transparent; border-radius: var(--r-m);
+  font-variation-settings: var(--assi-titolo); font-weight: var(--peso-titolo); font-size: var(--c-voce); line-height: 1; letter-spacing: var(--traccia-titolo); }
+.btn.anno-titolo .ico { width: var(--icona); height: var(--icona); color: var(--testo-3); }
+.btn.anno-titolo.tutti { font-style: italic; font-variation-settings: var(--assi-voce); font-size: var(--c-testo); letter-spacing: 0; text-transform: none; }
+.anno-vista .btn.icona { width: var(--s6); color: var(--testo-3); }
+.anno-vista .btn.icona:hover:not(:disabled) { color: var(--testo); }
+.anno-vista .btn.icona:disabled { opacity: 0.35; }
+/* la ricerca è il primo gesto: sta in alto, larga, sempre in vista */
+.testata .campo { grid-area: cerca; flex: 0 1 var(--ricerca); min-width: 0; margin-left: auto; height: var(--bersaglio); }
+.testata .campo input { font-size: var(--c-testo); }
+.testata .azioni { grid-area: azioni; display: flex; align-items: center; gap: var(--s2); }
+
+.vista { min-height: 0; display: grid; grid-template-columns: minmax(0, 56fr) minmax(0, 44fr); grid-template-rows: auto minmax(0, 1fr);
+  column-gap: var(--s6); row-gap: var(--s5); padding: var(--s5) 0 0 var(--margine); }
+.vista > :not(.scena) { grid-column: 1; min-width: 0; }
+.lavoro { grid-row: 2; min-height: 0; display: flex; flex-direction: column; margin-bottom: var(--s5); border-radius: var(--r-xl); overflow: hidden;
+  animation: sale var(--lento) var(--curva) calc(var(--ritardo) * 2) both; }
+.lavoro > * { flex: none; }
+.lavoro > .riquadro { flex: 1 1 0; }
+.riepilogo { font-size: var(--c-testo); }
+
+/* prossimi eventi, in apertura: il primo in grande, il secondo accanto */
+.prossimi { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); border-radius: var(--r-xl); overflow: hidden;
+  animation: sale var(--lento) var(--curva) both; }
+.prossimi > .voce { padding: var(--s5) var(--s6); font-size: var(--c-testo); }
+.prossimo { display: grid; align-content: space-between; gap: var(--s4); padding: var(--s5) var(--s6); min-width: 0; }
+.prossimo + .prossimo { border-left: var(--filo) solid var(--bordo-tenue); }
+.apri-prossimo { display: grid; gap: var(--s2); text-align: left; min-width: 0; border-radius: var(--r-s); transition: opacity var(--rapido) var(--curva); }
+.apri-prossimo:hover .nome-prossimo { text-decoration: underline; text-decoration-thickness: var(--filo); text-underline-offset: 0.2em; }
+.manca { font-style: italic; font-variation-settings: var(--assi-voce); font-size: var(--c-voce); line-height: var(--riga-voce); color: var(--testo); }
+/* il nome dell'evento con la voce dei titoli: si legge per primo */
+.nome-prossimo { font-variation-settings: var(--assi-titolo); font-weight: var(--peso-titolo); font-size: var(--c-sezione); line-height: var(--riga-dato); letter-spacing: var(--traccia-titolo);
+  text-transform: uppercase; text-wrap: balance; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.quando-prossimo { font-size: var(--c-dato); color: var(--testo-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prossimo:not(.primo) .manca { font-size: var(--c-testo); color: var(--testo-2); }
+.prossimo:not(.primo) .nome-prossimo { font-size: var(--c-voce); }
+.piede-prossimo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.piede-prossimo .stato-pill { height: var(--controllo-piccolo); }
+
+/* in cima all'elenco: gli stati come linguette (scegli quali eventi vedere) e i pochi comandi dell'elenco */
+/* se lo spazio non basta, i comandi scendono sotto le linguette invece di tagliarle */
+.capo-elenco { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s4); min-width: 0; padding: 0 var(--s3) 0 var(--s4); border-bottom: var(--filo) solid var(--bordo-tenue); }
+.segmenti { flex: none; display: flex; gap: var(--s1); }
+.capo-elenco .comandi { margin-left: auto; min-height: calc(var(--bersaglio) + var(--s3)); }
+.segmento { flex: none; position: relative; display: inline-flex; align-items: center; gap: var(--s2); min-height: calc(var(--bersaglio) + var(--s3)); padding-inline: var(--s2);
+  font-size: var(--c-dato); line-height: var(--riga-dato); color: var(--testo-2); white-space: nowrap;
+  transition: color var(--rapido) var(--curva), transform var(--rapido) var(--curva); }
+.segmento span { order: 1; display: inline-flex; align-items: center; gap: var(--s2); }
+.segmento b { order: 2; font-weight: var(--peso-testo); color: var(--testo-3); }
+.segmento::after { content: ""; position: absolute; left: var(--s2); right: var(--s2); bottom: calc(var(--filo) * -1); height: var(--linguetta); border-radius: var(--r-pill);
+  background: var(--stato, var(--testo)); transform: scaleX(0); transition: transform var(--medio) var(--curva); }
+.segmento:hover { color: var(--testo); }
+.segmento:hover::after { transform: scaleX(0.4); }
+.segmento[aria-pressed="true"] { color: var(--testo); font-weight: var(--peso-forte); }
+.segmento[aria-pressed="true"] b { color: var(--testo); font-weight: var(--peso-forte); }
+.segmento[aria-pressed="true"]::after { transform: none; }
+/* il conteggio prende il colore del suo stato: verde i confermati, rosso i Non partecipa */
+.segmento[data-stato="Confermato"] b, .segmento[data-stato="Non partecipa"] b { color: var(--stato); font-weight: var(--peso-forte); }
+.segmento[data-stato="Da decidere"]::after { background: var(--testo-2); }
+
+/* ---------- globo ---------- */
+.scena { grid-column: 2; grid-row: 1 / -1; position: relative; min-height: 0; margin-top: calc(var(--s5) * -1); overflow: hidden; }
+/* la libreria imposta position: relative sul contenitore: qui deve restare a tutta scena */
+.scena .mappa { position: absolute; inset: 0; opacity: 0; transform: scale(var(--da-lontano)); transition: opacity var(--lento) var(--curva), transform var(--lento) var(--curva); }
+.scena.pronta .mappa { opacity: 1; transform: none; }
+.mappa .maplibregl-canvas:focus-visible { outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
+.globo-assente { position: absolute; inset: 0; display: grid; place-content: center; padding: var(--s6); text-align: center; }
+.scena-azioni { position: absolute; top: var(--s5); right: var(--margine); z-index: 1; display: flex; gap: var(--s2); }
+.scena-azioni .chiudi-mappa { display: none; }
+
+.cartellino { position: absolute; left: var(--s5); bottom: var(--s5); z-index: 1; width: min(var(--cartellino), calc(100% - var(--s5) * 2));
+  display: grid; gap: var(--s3); padding: var(--s5); border-radius: var(--r-l); }
+.cartellino.entra { animation: entra var(--medio) var(--curva); }
+/* senza un evento scelto: solo l'invito, in corsivo, sotto il globo e senza riquadro */
+.cartellino[data-tipo="vuoto"] { left: 0; right: 0; width: auto; justify-items: center; gap: var(--s2); padding: 0 var(--s5); text-align: center;
+  background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+.cartellino[data-tipo="vuoto"] .voce { font-size: var(--c-voce); text-wrap: balance; }
+.cartellino[data-tipo="vuoto"] .legenda { justify-content: center; }
+.capo-cartellino { display: flex; align-items: start; justify-content: space-between; gap: var(--s3); }
+.capo-cartellino .btn { margin: calc(var(--s2) * -1) calc(var(--s2) * -1) 0 0; }
+.nome-evento { text-wrap: balance; overflow-wrap: anywhere; }
+/* tre stati affiancati; se lo spazio non basta vanno a capo invece di tagliare il nome */
+.cambia-stato { display: flex; flex-wrap: wrap; gap: var(--s1); margin-top: var(--s2); }
+.cambia-stato button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: var(--s1); min-height: var(--bersaglio); padding-inline: var(--s3); white-space: nowrap;
+  font-size: var(--c-dato); line-height: var(--riga-dato); color: var(--testo-2); border: var(--filo) solid var(--bordo); border-radius: var(--r-pill);
+  transition: background var(--rapido) var(--curva), color var(--rapido) var(--curva), border-color var(--rapido) var(--curva), transform var(--rapido) var(--curva); }
+.cambia-stato button:hover { background: color-mix(in srgb, var(--stato) var(--tinta-stato), transparent); color: var(--testo); }
+.cambia-stato button[aria-pressed="true"] { background: color-mix(in srgb, var(--stato) var(--tinta-stato), transparent); color: var(--testo); border-color: var(--stato); font-weight: var(--peso-forte); }
+.cambia-stato button[data-stato="Confermato"][aria-pressed="true"] { background: var(--verde); color: var(--su-pieno); }
+.cambia-stato button[data-stato="Confermato"][aria-pressed="true"] .segno { color: var(--su-pieno); }
+.piede-cartellino { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.legenda { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); font-size: var(--c-dato); color: var(--testo-2); }
+.legenda span { display: inline-flex; align-items: center; gap: var(--s2); }
+.elenco-gruppo { display: grid; max-height: 38dvh; overflow: auto; margin-inline: calc(var(--s2) * -1); }
+.voce-gruppo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--s3); min-height: var(--controllo); padding: var(--s1) var(--s2);
+  text-align: left; font-size: var(--c-dato); border-radius: var(--r-s); transition: background var(--rapido) var(--curva); }
+.voce-gruppo:hover { background: var(--riempi); }
+.voce-gruppo span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voce-gruppo small { font-size: inherit; color: var(--testo-3); white-space: nowrap; }
+
+/* segnaposto dell'evento scelto: una cornice che pulsa attorno al punto */
+.segnaposto { width: var(--s7); height: var(--s7); pointer-events: none; }
+.segnaposto::before { content: ""; position: absolute; inset: 0; border: var(--fuoco) solid var(--testo); border-radius: 50%; }
+.segnaposto i { position: absolute; inset: 0; border: var(--filo) solid var(--testo); border-radius: 50%; animation: onda var(--onda) var(--curva) infinite; }
+.segnaposto[data-precisione="paese"]::before, .segnaposto[data-precisione="paese"] i { border-style: dashed; }
+@keyframes onda { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+
+/* ---------- controlli ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: var(--controllo); padding-inline: var(--s4);
+  border: var(--filo) solid var(--bordo); border-radius: var(--r-pill); font-size: var(--c-etichetta); letter-spacing: var(--traccia-etichetta); text-transform: uppercase; text-decoration: none;
+  white-space: nowrap; color: var(--testo); transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva), transform var(--rapido) var(--curva), color var(--rapido) var(--curva); }
+.btn:hover { background: var(--riempi); border-color: var(--bordo-forte); }
+.btn[aria-expanded="true"], .btn[aria-pressed="true"] { background: var(--riempi-forte); border-color: var(--bordo-forte); }
+.btn:disabled { color: var(--testo-3); border-color: var(--bordo-tenue); cursor: default; background: none; }
+.btn.pieno { background: var(--testo); color: var(--su-pieno); border-color: var(--testo); font-weight: var(--peso-forte); }
+.btn.pieno:hover { background: var(--testo-2); border-color: var(--testo-2); }
+.btn.nudo { border-color: transparent; }
+.btn.icona { width: var(--controllo); padding: 0; }
+.btn.tondo { width: var(--bersaglio); height: var(--bersaglio); flex: none; border-radius: 50%; }
+.btn.tondo .ico { width: calc(var(--icona) + var(--s1)); height: calc(var(--icona) + var(--s1)); }
+.btn.tondo[aria-pressed="true"] { background: var(--testo); color: var(--su-pieno); border-color: var(--testo); }
+.btn.piccolo { height: var(--controllo-piccolo); padding-inline: var(--s3); }
+.btn .numero { font-weight: var(--peso-forte); letter-spacing: 0; }
+/* risposta al tocco: il controllo cede appena sotto il dito */
+:is(.btn, .segmento, .gettone, .cambia-stato button, .apri-scheda, button.stato-pill, .voce-gruppo, .apri-prossimo):active:not(:disabled) { transform: scale(var(--premi)); }
+.ico { width: var(--icona); height: var(--icona); flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.spia { width: var(--s2); height: var(--s2); flex: none; border-radius: 50%; background: var(--grigio); }
+.spia:is([data-fase="pronto"], [data-fase="aggiornato"]) { background: var(--verde); }
+.spia:is([data-fase="permesso"], [data-fase="occupato"], [data-fase="errore"]) { background: var(--rosso); }
+.spia[data-fase="scrivo"] { animation: batte var(--lento) var(--curva) infinite alternate; }
+@keyframes batte { to { opacity: 0.2; } }
+
+.campo { display: flex; align-items: center; gap: var(--s2); height: var(--controllo); padding-inline: var(--s3) var(--s4); border: var(--filo) solid var(--bordo); border-radius: var(--r-pill);
+  background: var(--riempi); transition: border-color var(--rapido) var(--curva), background var(--rapido) var(--curva); }
+.campo:focus-within { border-color: var(--bordo-forte); background: var(--pieno); outline: var(--fuoco) solid var(--testo); outline-offset: var(--fuoco); }
+.campo input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font-size: var(--c-dato); }
+.campo input::placeholder { color: var(--testo-3); }
+.campo .ico { color: var(--testo-3); }
+input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+select.scelta, input.testo, textarea.testo { height: var(--controllo); padding-inline: var(--s3); border: var(--filo) solid var(--bordo); border-radius: var(--r-s); background: var(--riempi);
+  font-size: var(--c-dato); width: 100%; }
+textarea.testo { height: auto; min-height: calc(var(--controllo) * 2.5); padding-block: var(--s2); resize: vertical; line-height: var(--riga-testo); }
+select.scelta option { background: var(--pieno); color: var(--testo); }
+
+/* ---------- barra degli strumenti e filtri applicati ---------- */
+.comandi { display: flex; align-items: center; gap: var(--s1); flex: none; }
+.comandi .btn.nudo { padding-inline: var(--s3); }
+.comandi .btn.pieno { margin-left: var(--s1); }
+.solo-staccata { display: none !important; }
+.applicati { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-bottom: var(--filo) solid var(--bordo-tenue); }
+.gettone { display: inline-flex; align-items: center; gap: var(--s2); height: var(--pillola); padding-inline: var(--s3) var(--s2); border: var(--filo) solid var(--bordo); border-radius: var(--r-pill);
+  background: var(--riempi); font-size: var(--c-dato); line-height: 1; white-space: nowrap; animation: entra var(--rapido) var(--curva);
+  transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva), transform var(--rapido) var(--curva); }
+.gettone:hover { background: var(--riempi-forte); border-color: var(--bordo-forte); }
+.gettone .gruppo-nome { color: var(--testo-3); }
+.gettone .gruppo-nome::after { content: ":"; }
+.gettone .ico { width: var(--segno); height: var(--segno); color: var(--testo-3); }
+.applicati .btn { height: var(--pillola); padding-inline: var(--s2); }
+
+/* in fondo all'elenco: quanti eventi e, a destra, il passaggio al foglio */
+.piede-elenco { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding: var(--s2) var(--s3) var(--s2) var(--s5); border-top: var(--filo) solid var(--bordo-tenue); }
+.riepiloghi { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s5); min-width: 0; }
+.piede-elenco .riepilogo { font-size: var(--c-testo); }
+.conti { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); font-size: var(--c-dato); color: var(--testo-2); }
+.conti b { font-weight: var(--peso-forte); color: var(--testo); }
+.da-chiudere { color: var(--rosso); font-weight: var(--peso-forte); }
+.btn.espandi { flex: none; }
+
+/* menu a comparsa (filtri, colonne, scelta di una voce) */
+.menu { position: fixed; inset: auto; margin: 0; padding: var(--s2); min-width: 240px; max-width: min(360px, calc(100vw - var(--s6))); border-radius: var(--r-l);
+  max-height: min(60dvh, 480px); overflow: auto; color: var(--testo); }
+.menu:popover-open { animation: entra var(--rapido) var(--curva); }
+.menu::backdrop { background: transparent; }
+.menu .voce-menu { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: var(--controllo); padding: var(--s1) var(--s3); font-size: var(--c-dato); text-align: left; cursor: pointer;
+  border-radius: var(--r-s); transition: background var(--rapido) var(--curva); }
+.menu .voce-menu:hover, .menu.elenco .voce-menu:focus-visible { background: var(--riempi); }
+.menu.elenco { min-width: 200px; }
+.menu.elenco .voce-menu:focus-visible { outline-offset: calc(var(--fuoco) * -1); }
+.menu.elenco .voce-menu[aria-selected="true"] { font-weight: var(--peso-forte); }
+.menu.elenco .voce-menu .ico { margin-left: auto; }
+.menu .voce-menu .quanti { margin-left: auto; color: var(--testo-3); }
+.menu .piede { display: flex; justify-content: space-between; gap: var(--s2); padding: var(--s2) var(--s2) 0; margin-top: var(--s2); border-top: var(--filo) solid var(--bordo-tenue); }
+.menu .vuoto { padding: var(--s2) var(--s3); color: var(--testo-3); font-size: var(--c-dato); }
+.menu.pannello-filtri { width: min(760px, calc(100vw - var(--s6))); max-width: none; max-height: min(72dvh, 600px); padding: 0; }
+.menu.pannello-filtri:popover-open { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.gruppi-filtro { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s4) var(--s5); padding: var(--s4); overflow: auto; align-items: start; }
+.gruppo-filtro { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; }
+.gruppo-filtro legend { padding: 0 var(--s2) var(--s2); }
+.pannello-filtri .voce-menu { padding-inline: var(--s2); }
+.pannello-filtri .voce-menu span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pannello-filtri .vuoto { padding-inline: var(--s2); }
+.pannello-filtri .piede { margin: 0; padding: var(--s2) var(--s4); }
+input[type="checkbox"], input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; width: var(--icona); height: var(--icona); margin: 0; border: var(--filo) solid var(--bordo-forte);
+  border-radius: var(--r-xs); display: inline-grid; place-content: center; cursor: pointer; transition: background var(--rapido) var(--curva); }
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:checked, input[type="radio"]:checked { background: var(--testo); }
+input[type="checkbox"]:checked::after { content: ""; width: 8px; height: 4px; border: solid var(--su-pieno); border-width: 0 0 1.5px 1.5px; transform: translateY(-1px) rotate(-45deg); }
+input[type="radio"]:checked::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--su-pieno); }
+
+/* ---------- tabella ---------- */
+.riquadro { min-height: 0; overflow: auto; overscroll-behavior: contain; position: relative; }
+.tabella { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--c-dato); line-height: var(--riga-dato); }
+.tabella thead th { position: sticky; top: 0; z-index: 2; text-align: left; font-weight: var(--peso-testo); padding: 0; background: color-mix(in srgb, var(--cella-ferma) 94%, transparent);
+  border-bottom: var(--filo) solid var(--bordo); white-space: nowrap; }
+.tabella thead th button { display: flex; align-items: center; gap: var(--s2); width: 100%; height: var(--riga-tabella); padding-inline: var(--s3);
+  font-size: var(--c-etichetta); letter-spacing: var(--traccia-etichetta); text-transform: uppercase; color: var(--testo-3); }
+.tabella thead th button:hover, .tabella th[aria-sort] button { color: var(--testo); }
+.tabella th .verso { width: var(--s2); height: var(--s2); opacity: 0; fill: currentColor; stroke: none; transition: transform var(--rapido) var(--curva); }
+.tabella th[aria-sort] .verso { opacity: 1; }
+.tabella th[aria-sort="descending"] .verso { transform: rotate(180deg); }
+/* il mese scandisce l'elenco quando è in ordine di data */
+.tabella tr.mese th { text-align: left; padding: var(--s5) var(--s3) var(--s2); font-weight: var(--peso-testo); font-style: italic; font-variation-settings: var(--assi-voce);
+  font-size: var(--c-voce); line-height: var(--riga-voce); color: var(--testo-2); border-bottom: var(--filo) solid var(--bordo); }
+.tabella td { height: var(--riga-tabella); padding: 0 var(--s3); border-bottom: var(--filo) solid var(--bordo-tenue); white-space: nowrap;
+  max-width: var(--cella-max); overflow: hidden; text-overflow: ellipsis; cursor: default; transition: background var(--medio) var(--curva); }
+.tabella td.numero, .tabella th.numero button { text-align: right; justify-content: flex-end; }
+/* il nome prende lo spazio che resta e si accorcia per primo */
+.tabella td.nome { font-size: var(--c-testo); width: 100%; max-width: 0; min-width: 160px; }
+.tabella td:not(.nome) { width: 1%; }
+.tabella td.vuota { color: var(--testo-3); }
+/* colonne calcolate dall'app, come le colonne grigie del file Excel */
+.tabella td.calcolata { background: var(--riempi); color: var(--testo-2); }
+.tabella tbody tr td[data-timing="Da chiudere"] { color: var(--rosso); font-weight: var(--peso-forte); }
+.tabella tbody tr td[data-timing="In corso"] { color: var(--verde); font-weight: var(--peso-forte); }
+.tabella td.stato-cella { overflow: visible; cursor: pointer; }
+.tabella td.stato-cella:hover .stato-pill { border-color: var(--stato); border-style: solid; }
+/* la barra a sinistra dice lo stato anche a colpo d'occhio, scorrendo */
+.tabella tbody tr[data-stato] td:first-child { border-left: var(--barra-stato) solid transparent; padding-left: var(--s2); }
+.tabella tbody tr[data-stato="Confermato"] td:first-child { border-left-color: var(--verde); }
+.tabella tr[data-stato="Confermato"] td.nome { font-weight: var(--peso-forte); }
+.tabella tr[data-stato="Non partecipa"] td:not(.stato-cella) { color: var(--testo-3); }
+.tabella tbody tr[data-id]:hover td { background: var(--riempi); }
+.tabella tbody tr.scelta td { background: var(--riempi-forte); }
+.tabella tbody tr.scelta td:first-child { border-left-color: var(--testo); }
+.tabella tbody tr.scelta[data-stato="Confermato"] td:first-child { border-left-color: var(--verde); }
+.tabella td[tabindex]:focus-visible { outline: var(--filo) solid var(--testo); outline-offset: calc(var(--filo) * -1); }
+.tabella td.aperta { outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
+.tabella td.in-modifica { padding: 0; overflow: visible; outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
+.tabella td.in-modifica :is(input, select) { width: 100%; min-width: 120px; height: calc(var(--riga-tabella) - var(--filo)); padding-inline: var(--s3); border: 0; outline: 0;
+  background: var(--pieno); font-size: inherit; }
+.tabella tr.passato td { color: var(--testo-3); }
+.tabella tr.passato td.nome { color: var(--testo-2); }
+.tabella td.gesti { padding: 0 var(--s2) 0 0; width: 1px; }
+.tabella td.gesti .btn { color: var(--testo-3); opacity: 0; transition: opacity var(--rapido) var(--curva); }
+.tabella tr:is(:hover, :focus-within, .scelta) td.gesti .btn { opacity: 1; color: var(--testo); }
+@media (hover: none) { .tabella td.gesti .btn { opacity: 1; } }
+/* ---------- foglio espanso: griglia come in Excel (le celle restano a spigolo vivo) ---------- */
+.tabella.foglio { width: max-content; min-width: 100%; }
+.tabella.foglio :is(td, thead th) { height: var(--riga-foglio); border-right: var(--filo) solid var(--bordo-tenue); border-bottom: var(--filo) solid var(--bordo-tenue); }
+.tabella.foglio td { width: auto; max-width: var(--cella-foglio); padding: 0 var(--s2); }
+.tabella.foglio td.nome { font-size: var(--c-dato); min-width: var(--nome-foglio); max-width: var(--nome-foglio); }
+.tabella.foglio thead th button { height: var(--riga-foglio); padding-inline: var(--s2); }
+.tabella.foglio .stato-pill { height: calc(var(--riga-foglio) - var(--s2)); }
+.tabella.foglio td:focus { outline: var(--fuoco) solid var(--testo); outline-offset: calc(var(--fuoco) * -1); }
+.tabella.foglio .n-riga { width: var(--colonna-n); min-width: var(--colonna-n); padding: 0; text-align: center; font-weight: var(--peso-testo);
+  border-right: var(--filo) solid var(--bordo-tenue); border-bottom: var(--filo) solid var(--bordo-tenue); border-left: var(--barra-stato) solid transparent; }
+.tabella.foglio tr[data-stato="Confermato"] .n-riga { border-left-color: var(--verde); }
+.tabella.foglio tbody .n-riga button { display: grid; place-items: center; width: 100%; height: calc(var(--riga-foglio) - var(--filo)); font-size: var(--c-etichetta); color: var(--testo-3); }
+.tabella.foglio tbody .n-riga button > * { grid-area: 1 / 1; transition: opacity var(--rapido) var(--curva); }
+.tabella.foglio tbody .n-riga .ico { opacity: 0; color: var(--testo); }
+.tabella.foglio tbody tr:is(:hover, .scelta) .n-riga span { opacity: 0; }
+.tabella.foglio tbody tr:is(:hover, .scelta) .n-riga .ico { opacity: 1; }
+/* numero di riga, stato e nome restano fermi a sinistra mentre si scorre di lato */
+.tabella.foglio .ferma { position: sticky; z-index: 1; background: var(--cella-ferma); }
+.tabella.foglio thead .ferma { z-index: 3; }
+.tabella.foglio .ultima-ferma { border-right-color: var(--bordo); }
+.tabella.foglio tbody tr[data-id]:hover .ferma { background: linear-gradient(var(--riempi), var(--riempi)), var(--cella-ferma); }
+.tabella.foglio tbody tr.scelta .ferma { background: linear-gradient(var(--riempi-forte), var(--riempi-forte)), var(--cella-ferma); }
+
+.nessuno { display: grid; gap: var(--s3); justify-items: start; padding: var(--s7) var(--s5); }
+
+/* elenco di schede (telefono) */
+/* a sinistra l'evento (un tocco lo sceglie, il secondo apre tutti i campi); a destra lo stato, che si cambia da sé */
+.schede { display: grid; align-content: start; }
+.scheda { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s3); padding-right: var(--s3); border-left: var(--barra-stato) solid transparent; border-bottom: var(--filo) solid var(--bordo-tenue);
+  scroll-margin-top: calc(var(--testata) * 2); transition: background var(--medio) var(--curva), border-color var(--medio) var(--curva); }
+.scheda[data-stato="Confermato"] { border-left-color: var(--verde); }
+.scheda[data-stato="Non partecipa"] { border-left-color: var(--rosso); }
+.apri-scheda { display: grid; gap: var(--s1); min-width: 0; padding: var(--s3) 0 var(--s3) var(--s3); text-align: left; transition: transform var(--rapido) var(--curva); }
+.scheda .nome { font-size: var(--c-testo); line-height: var(--riga-voce); }
+.scheda[data-stato="Confermato"] .nome { font-weight: var(--peso-forte); }
+.scheda .quando { font-size: var(--c-dato); color: var(--testo-2); }
+.scheda .stato-pill { height: var(--controllo); }
+.scheda.passato .nome { color: var(--testo-2); }
+.scheda.scelta { background: var(--riempi-forte); border-left-color: var(--testo); }
+.scheda.scelta[data-stato="Confermato"] { border-left-color: var(--verde); }
+
+/* ---------- finestre ---------- */
+dialog.finestra { padding: 0; color: var(--testo); width: min(760px, calc(100vw - var(--s6))); max-height: min(86dvh, 900px); margin: auto; overflow: hidden; border-radius: var(--r-xl); }
+dialog.finestra[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; animation: entra var(--medio) var(--curva); }
+dialog.finestra::backdrop { background: var(--velo); animation: appare var(--medio) var(--curva); }
+.finestra .capo { display: flex; align-items: start; gap: var(--s4); padding: var(--s5) var(--s5) var(--s4); }
+.finestra .capo div { display: grid; gap: var(--s2); flex: 1; min-width: 0; }
+.finestra .corpo { overflow: auto; padding: 0 var(--s5) var(--s5); display: grid; gap: var(--s6); align-content: start; }
+.finestra .piede { display: flex; justify-content: flex-end; gap: var(--s2); padding: var(--s4) var(--s5); border-top: var(--filo) solid var(--bordo-tenue); }
+.finestra .piede .sinistra { margin-right: auto; }
+
+.corpo-modulo { display: grid; gap: var(--s6); }
+.gruppo { display: grid; gap: var(--s3); }
+.nome-campo { font-size: var(--c-dato); line-height: var(--riga-dato); color: var(--testo-2); }
+.griglia-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s4); }
+.riga-campo { display: grid; gap: var(--s1); align-content: start; }
+.riga-campo.larga { grid-column: 1 / -1; }
+.riga-campo .spunta { display: flex; align-items: center; gap: var(--s3); min-height: var(--controllo); font-size: var(--c-dato); }
+.errore { color: var(--rosso); font-size: var(--c-dato); }
+
+/* preparazione: fase › attività, da spuntare */
+.fasi-prep { display: grid; gap: var(--s4); }
+.fase-prep { display: grid; gap: var(--s1); }
+.fase-prep h4 { display: flex; justify-content: space-between; gap: var(--s3); font-weight: var(--peso-forte); }
+.fase-prep h4 .quanti { font-weight: var(--peso-testo); color: var(--testo-3); }
+.attivita { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--s3); min-height: var(--controllo);
+  padding-left: var(--s2); border-bottom: var(--filo) solid var(--bordo-tenue); font-size: var(--c-dato); }
+.attivita label { cursor: pointer; padding-block: var(--s1); }
+.attivita.fatta label { color: var(--testo-3); text-decoration: line-through; text-decoration-thickness: var(--filo); }
+.attivita .scade { font-size: var(--c-etichetta); color: var(--testo-3); white-space: nowrap; }
+.attivita .scade.in-ritardo { color: var(--rosso); }
+.attivita .btn { color: var(--testo-3); }
+.nuova-attivita { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: var(--s2); }
+
+/* azioni del file Excel */
+.azioni-lista { display: grid; }
+.azione-riga { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s2) var(--s5); padding-block: var(--s4); border-bottom: var(--filo) solid var(--bordo-tenue); }
+.azioni-lista > p { padding-bottom: var(--s4); border-bottom: var(--filo) solid var(--bordo-tenue); }
+.azione-riga:first-child { padding-top: 0; }
+.azione-riga:last-child { border-bottom: 0; padding-bottom: 0; }
+.azione-riga > div { display: grid; gap: var(--s1); }
+
+/* confronto dell'importazione */
+.confronto { display: grid; gap: var(--s2); }
+.confronto .riga { display: grid; grid-template-columns: minmax(3ch, auto) 1fr; gap: var(--s4); align-items: baseline; padding-block: var(--s2); border-bottom: var(--filo) solid var(--bordo-tenue); }
+.confronto .riga b { font-size: var(--c-sezione); font-weight: var(--peso-titolo); font-variation-settings: var(--assi-titolo); text-align: right; line-height: 1; }
+.confronto details { grid-column: 2; font-size: var(--c-dato); color: var(--testo-2); }
+.confronto summary { cursor: pointer; min-height: var(--controllo); display: flex; align-items: center; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: var(--filo); }
+.confronto details li { padding-block: var(--s1); }
+.confronto details li span { color: var(--testo-3); }
+.modi { display: grid; gap: var(--s2); border: 0; padding: 0; margin: 0; }
+.modi label { display: grid; grid-template-columns: auto 1fr; gap: var(--s1) var(--s3); padding: var(--s3) var(--s4); border: var(--filo) solid var(--bordo); border-radius: var(--r-m); cursor: pointer; align-items: center;
+  transition: background var(--rapido) var(--curva), border-color var(--rapido) var(--curva); }
+.modi label:has(input:checked) { border-color: var(--bordo-forte); background: var(--riempi); }
+.modi label small { grid-column: 2; font-size: var(--c-dato); color: var(--testo-2); }
+
+/* avviso in basso, con Annulla */
+.avvisi { position: fixed; left: 50%; bottom: var(--s5); transform: translateX(-50%); z-index: 50; display: grid; gap: var(--s2); width: max-content; max-width: calc(100vw - var(--s6)); }
+@media (min-width: 1280px) { .avvisi { left: var(--margine); transform: none; } }
+.avviso { display: flex; align-items: center; gap: var(--s4); padding: var(--s2) var(--s2) var(--s2) var(--s5); border-radius: var(--r-l); font-size: var(--c-dato); animation: entra var(--medio) var(--curva); }
+.avviso.errore-avviso { border-color: var(--rosso); color: var(--testo); }
+
+@keyframes entra { from { opacity: 0; transform: translateY(var(--s2)); } }
+@keyframes sale { from { opacity: 0; transform: translateY(var(--s4)); } }
+@keyframes appare { from { opacity: 0; } }
+
+/* vista espansa: resta il foglio, che prende tutto lo schermo sotto la testata; il piede porta i totali */
+:root.a-foglio .app { height: 100dvh; }
+.vista.espansa { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding: var(--s4) var(--margine); }
+.vista.espansa :is(.prossimi, .scena) { display: none; }
+.vista.espansa .lavoro { grid-row: 1; margin: 0; animation: none; }
+.vista.espansa .lavoro > .riquadro { flex: 1 1 0; overflow: auto; overscroll-behavior: contain; }
+:root.in-transizione .lavoro { view-transition-name: lavoro; }
+:root.in-transizione .scena { view-transition-name: scena; }
+:root.in-transizione .prossimi { view-transition-name: prossimi; }
+::view-transition-group(*) { animation-duration: var(--lento); animation-timing-function: var(--curva); }
+
+/* portatili (1280–1535 px): l'elenco prende più spazio, così stati e comandi stanno su una riga */
+@media (min-width: 1280px) and (max-width: 1535px) {
+  .vista:not(.espansa) { grid-template-columns: minmax(0, 64fr) minmax(0, 36fr); }
+}
+/* schermi molto larghi: l'elenco non si allarga oltre la misura utile, il resto va al globo */
+@media (min-width: 1921px) {
+  .vista:not(.espansa) { grid-template-columns: minmax(0, var(--elenco-max)) minmax(0, 1fr); }
+}
+/* schermi bassi: meno aria, più righe in vista */
+@media (min-width: 1280px) and (max-height: 800px) {
+  .vista { padding-top: var(--s4); row-gap: var(--s4); }
+  .scena { margin-top: calc(var(--s4) * -1); }
+  .prossimo { padding-block: var(--s4); gap: var(--s3); }
+  .lavoro { margin-bottom: var(--s4); }
+}
+
+/* ---------- sotto i 1280 px: una colonna, il globo si apre a tutto schermo con «Mappa» ---------- */
+@media (max-width: 1279px) {
+  .app { height: auto; min-height: 100dvh; }
+  .testata { position: sticky; top: 0; }
+  .vista { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; padding: var(--s5) var(--margine) var(--s8); }
+  .lavoro { grid-row: auto; margin: 0; }
+  .lavoro > .riquadro { flex: none; overflow-y: visible; overscroll-behavior: auto; }
+  .solo-staccata { display: inline-flex !important; }
+  .scena { position: fixed; inset: 0; z-index: 30; margin: 0; grid-column: auto; grid-row: auto; overflow: visible; background: var(--fondo); visibility: hidden; }
+  .scena.aperta { visibility: visible; animation: appare var(--medio) var(--curva); }
+  .scena:not(.aperta) .mappa { pointer-events: none; }
+  .scena-azioni .chiudi-mappa { display: inline-flex; }
+  .scena-azioni { top: calc(var(--s4) + env(safe-area-inset-top)); right: var(--margine); }
+  :root.mappa-aperta { overflow: hidden; }
+  /* il cartellino dell'evento scelto si vede anche a mappa chiusa: sale dal basso */
+  .cartellino { position: fixed; left: var(--margine); bottom: var(--s5); visibility: visible; z-index: 31; }
+  .cartellino[data-tipo="vuoto"] { display: none; }
+  .scena.aperta .cartellino[data-tipo="vuoto"] { display: grid; left: 0; }
+}
+@media (max-width: 1023px) {
+  .testata { gap: var(--s3); }
+  .testata .btn .testo-btn { display: none; }
+  .testata .btn:has(.testo-btn) { width: var(--controllo); padding: 0; border-color: transparent; position: relative; }
+  .testata .btn .spia { position: absolute; top: var(--s2); right: var(--s2); }
+}
+@media (max-width: 767px) {
+  /* testata su due righe: Totem Eventi e i comandi; sotto, l'anno e la ricerca a tutta larghezza */
+  .testata { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "marchio marchio azioni" "anno cerca cerca";
+    height: auto; gap: var(--s1) var(--s2); padding-block: var(--s2) var(--s3); }
+  .marchio { grid-area: marchio; gap: var(--s2); }
+  .marchio img { height: calc(var(--marchio) - var(--s1) + 1px); }
+  .marchio span { font-size: var(--c-testo); }
+  .testata .azioni { gap: 0; }
+  .anno-vista .btn.icona { display: none; }
+  .btn.anno-titolo { padding-inline: var(--s1) var(--s2); }
+  .testata .campo { margin: 0; height: var(--controllo); }
+  .testata .campo input { font-size: var(--c-testo); }
+  .vista { padding-top: var(--s4); row-gap: var(--s4); }
+  /* il prossimo in evidenza, quello dopo in una riga sotto */
+  .prossimi { grid-template-columns: minmax(0, 1fr); border-radius: var(--r-l); }
+  .prossimo { padding: var(--s4); gap: var(--s3); }
+  .nome-prossimo { font-size: var(--c-voce); }
+  .prossimo + .prossimo { border-left: 0; border-top: var(--filo) solid var(--bordo-tenue); padding-block: var(--s3); }
+  .prossimo:not(.primo) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .prossimo:not(.primo) .apri-prossimo { gap: 0; }
+  .prossimo:not(.primo) .manca { font-size: var(--c-dato); }
+  .prossimo:not(.primo) .nome-prossimo { font-size: var(--c-testo); -webkit-line-clamp: 1; }
+  .prossimo:not(.primo) .quando-prossimo { display: none; }
+  .prossimo:not(.primo) .piede-prossimo .btn { display: none; }
+  .prossimo:not(.primo) .stato-pill { font-size: 0; gap: 0; padding-inline: var(--s2); }
+  /* stati: due per riga, nome intero e conteggio; sotto, i comandi dell'elenco */
+  .lavoro { border-radius: var(--r-l); }
+  .capo-elenco { flex-wrap: wrap; gap: 0; padding: 0 var(--s2); }
+  .segmenti { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s1); overflow: visible; }
+  .segmento { min-height: var(--bersaglio); padding-inline: var(--s2); }
+  .segmento::after { left: var(--s2); right: var(--s2); }
+  .comandi { flex: 1 1 100%; padding-block: var(--s2); border-top: var(--filo) solid var(--bordo-tenue); }
+  .comandi .btn.nudo { min-width: var(--bersaglio); }
+  .comandi .btn[aria-label="Colonne"] .testo-btn, .comandi .btn.pieno .testo-btn { display: none; }
+  .comandi .btn.pieno { margin-left: auto; width: var(--bersaglio); padding: 0; border-radius: 50%; }
+  .applicati { padding-inline: var(--s3); }
+  .riquadro { overflow: visible; }
+  .piede-elenco { padding: var(--s2) var(--s2) var(--s2) var(--s4); }
+  .piede-elenco .riepilogo { font-size: var(--c-dato); }
+  .vista.espansa { padding: var(--s3) var(--margine) 0; }
+  .vista.espansa .lavoro { margin-inline: calc(var(--margine) * -1); border-width: var(--filo) 0 0; border-radius: 0; }
+  .cartellino { left: 0; right: 0; bottom: 0; width: auto; border-width: var(--filo) 0 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding: var(--s4) var(--margine) calc(var(--s4) + env(safe-area-inset-bottom)); }
+  .cartellino[data-tipo="vuoto"] { padding: 0 var(--margine) calc(var(--s5) + env(safe-area-inset-bottom)); }
+  .cambia-stato button { padding-inline: var(--s2); }
+  .cartellino.entra { animation-name: sale; }
+  .cartellino .nota { display: none; }
+  .menu { left: 0 !important; right: 0; top: auto !important; bottom: 0 !important; width: 100%; max-width: none; min-width: 0; max-height: 70dvh; border-width: var(--filo) 0 0 0;
+    border-radius: var(--r-xl) var(--r-xl) 0 0; padding: var(--s3) var(--s2) calc(var(--s4) + env(safe-area-inset-bottom)); }
+  .menu.pannello-filtri { padding: 0 0 env(safe-area-inset-bottom); }
+  .menu:popover-open { animation-name: sale; }
+  .menu::backdrop { background: var(--velo); }
+  .menu .voce-menu { min-height: var(--bersaglio); }
+  dialog.finestra { width: 100%; max-width: none; max-height: 92dvh; margin: auto 0 0; border-width: var(--filo) 0 0 0; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  dialog.finestra[open] { animation-name: sale; }
+  .finestra .piede { padding-bottom: calc(var(--s4) + env(safe-area-inset-bottom)); }
+  /* i pulsanti vanno a capo invece di allargare la finestra: le azioni secondarie sopra, Chiudi e Salva sotto */
+  .finestra .piede { flex-wrap: wrap; padding-inline: var(--margine); }
+  .finestra .piede .btn { flex: 1 1 40%; min-width: 0; }
+  .finestra .piede .sinistra { margin-right: 0; }
+  .finestra .capo { padding: var(--s4) var(--margine) var(--s3); }
+  .finestra .corpo { padding: 0 var(--margine) var(--s5); }
+  .finestra .capo .sezione { overflow-wrap: anywhere; }
+  .griglia-campi { grid-template-columns: minmax(0, 1fr); }
+  .nuova-attivita { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .nuova-attivita input[type="text"] { grid-column: 1 / -1; }
+  .nuova-attivita .btn { grid-column: 1 / -1; }
+  /* nel foglio su telefono lo stato si riduce al solo segno, così nome e data entrano nello schermo */
+  .tabella.foglio .stato-pill { font-size: 0; gap: 0; padding-inline: var(--s2); }
+  .tabella.foglio .stato-pill .ico { display: none; }
+  .azione-riga { grid-template-columns: minmax(0, 1fr); }
+  .azione-riga .btn { justify-self: start; }
+  .avvisi { bottom: var(--s4); width: calc(100vw - var(--s6)); }
+  .avviso { justify-content: space-between; }
+}
+
+@media (max-width: 400px) {
+  .testata { padding-inline: var(--s3); }
+  .marchio img { height: calc(var(--marchio) - var(--s1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .segnaposto i { display: none; }
+}
+@media (forced-colors: active) {
+  .segno, .stato-pill { forced-color-adjust: none; }
+}
+
+.avvio { padding: var(--s7) var(--margine); }

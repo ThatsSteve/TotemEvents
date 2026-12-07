@@ -1,0 +1,55 @@
+{
+ "formato": "totem-eventi",
+ "versione": 1,
+ "liste": [
+  {
+   "id": "tipologie",
+   "voci": [
+    "Concorso d'Eleganza",
+    "Motorshow / Salone",
+    "Evento pubblico",
+    "Evento privato",
+    "Gara / Motorsport",
+    "Rally / Tour",
+    "Fiera",
+    "Shooting / Media",
+    "Visita HQ / Cliente",
+    "Evento Totem"
+   ]
+  },
+  {
+   "id": "ruoli",
+   "voci": [
+    "Espositore",
+    "In concorso",
+    "Partner / Sponsor",
+    "Ospite",
+    "Visitatore",
+    "Organizzatore",
+    "Media"
+   ]
+  },
+  {
+   "id": "vetture",
+   "voci": [
+    "GT Super",
+    "GT Electric",
+    "GT Super Sport Prototipo",
+    "T12 Series",
+    "Chassis no. 5",
+    "Chassis no. 6"
+   ]
+  },
+  {
+   "id": "mezzi",
+   "voci": [
+    "Bisarca chiusa",
+    "Tow",
+    "Van",
+    "Guidata su strada",
+    "Cargo aereo",
+    "Container"
+   ]
+  }
+ ]
+}

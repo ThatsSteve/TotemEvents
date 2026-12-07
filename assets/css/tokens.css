@@ -1,0 +1,159 @@
+/* Token di Totem Eventi. Nessun colore, corpo, interlinea o spazio è scritto a mano fuori da questo file.
+   Cornice monocromatica e solo Fraunces (brand/00-regole-vigenti.md); gli unici colori sono i tre stati. */
+
+@font-face { font-family: Fraunces; src: url(../fonts/fraunces-var.woff) format("woff"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: Fraunces; src: url(../fonts/fraunces-italic-var.woff) format("woff"); font-weight: 100 900; font-style: italic; font-display: swap; }
+
+:root {
+  color-scheme: light;
+
+  /* tre voci, tutte in Fraunces, con assi fissi */
+  --font: Fraunces, Georgia, "Times New Roman", serif;
+  --assi-titolo: "opsz" 144, "SOFT" 0, "WONK" 0;      /* MAIUSCOLO: titoli di vista */
+  --assi-voce: "opsz" 48, "SOFT" 30, "WONK" 0;        /* corsivo: la voce narrativa */
+  --assi-testo: "opsz" 14, "SOFT" 0, "WONK" 0;        /* tondo: testo e dati */
+  --peso-titolo: 300;
+  --peso-testo: 360;
+  --peso-forte: 520;
+  --traccia-titolo: 0.045em;
+  --traccia-etichetta: 0.09em;
+
+  /* corpi */
+  --c-etichetta: 0.75rem;
+  --c-dato: 0.875rem;
+  --c-testo: 1rem;
+  --c-voce: 1.25rem;
+  --c-sezione: 1.625rem;
+  --c-titolo: clamp(2rem, 1.5rem + 1.2vw, 3rem);   /* «EVENTI 2026»: una riga, non una copertina */
+  --c-numero: 1.5rem;
+  --riga-titolo: 0.92;
+  --riga-voce: 1.3;
+  --riga-testo: 1.5;
+  --riga-dato: 1.25;
+
+  /* spazi: una sola scala; elementi legati stanno a --s2/--s3, blocchi a --s6, sezioni a --s8 */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 112px;
+  --margine: clamp(16px, 3.6vw, 64px);
+  --larghezza-max: 2200px;
+
+  /* misure dei controlli */
+  --controllo: 36px;
+  --bersaglio: 44px;
+  --riga-tabella: 44px;
+  --testata: 64px;
+  --filo: 1px;
+  --fuoco: 2px;
+  --barra-stato: 3px;
+  --icona: 16px;
+  --segno: 12px;
+  --marchio: 14px;
+  --pillola: 26px;
+  --cartellino: 400px;
+  --cella-max: 200px;
+  --elenco-max: 1040px;
+  --globo-basso: 42dvh;
+  --riga-foglio: 34px;                        /* altezza di riga del foglio espanso */
+  --colonna-n: 48px;                          /* numero di riga nel foglio */
+  --nome-foglio: 280px;                       /* colonna Evento nel foglio */
+  --cella-foglio: 220px;                      /* larghezza massima delle altre colonne del foglio */
+  --controllo-piccolo: 30px;                  /* pulsanti dentro le schede (Prepara) */
+  --ricerca: 520px;                           /* campo di ricerca nella testata */
+  --linguetta: 2px;                           /* sottolineatura della scheda di stato scelta */
+
+  /* raggi: gli stessi del configuratore (eccezione agli angoli vivi chiesta dal titolare, brand/00-regole-vigenti.md) */
+  --r-xs: 5px;
+  --r-s: 10px;
+  --r-m: 14px;
+  --r-l: 20px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* movimento */
+  --rapido: 120ms;
+  --medio: 240ms;
+  --lento: 520ms;
+  --ritardo: 90ms;                            /* scarto tra gli elementi della coreografia di apertura */
+  --onda: 1800ms;                             /* battito del segnaposto sul globo */
+  --premi: 0.97;                              /* quanto cede un controllo sotto il dito */
+  --da-lontano: 0.96;                         /* il globo entra avvicinandosi appena */
+  --curva: cubic-bezier(0.22, 0.61, 0.24, 1);
+
+  /* vetro */
+  --sfoca: 28px;
+  --satura: 1.7;
+
+  /* tema chiaro (di serie) */
+  --fondo: #eceae5;
+  --pieno: #f4f3f0;
+  --testo: #111111;
+  --testo-2: #3f3f3d;
+  --testo-3: #62625f;
+  --su-pieno: #f5f5f3;
+  --vetro: rgb(255 255 255 / 0.36);
+  --vetro-luce: rgb(255 255 255 / 0.8);       /* il vetro si schiarisce verso l'alto, come una lastra che prende luce */
+  --riflesso: rgb(255 255 255 / 1);           /* bordo alto del vetro */
+  --bordo-vetro: rgb(0 0 0 / 0.1);
+  --cella-ferma: #f2f1ed;                     /* fondo pieno delle colonne ferme del foglio */
+  --vetro-alto: rgb(246 245 242 / 0.86);
+  --bordo: rgb(0 0 0 / 0.18);
+  --bordo-tenue: rgb(0 0 0 / 0.09);
+  --bordo-forte: rgb(0 0 0 / 0.5);
+  --riempi: rgb(0 0 0 / 0.05);
+  --riempi-forte: rgb(0 0 0 / 0.11);
+  --velo: rgb(60 60 58 / 0.45);
+  --luce-1: rgb(255 255 255 / 0.9);
+  --luce-2: rgb(0 0 0 / 0.07);
+  --luce-3: rgb(255 255 255 / 0.7);
+  --sfera-chiaro: rgb(255 255 255 / 0.95);
+  --sfera-scuro: rgb(0 0 0 / 0.07);
+  --verde: #107838;                          /* stati più vivi (giro 6): contrasto ≥ 4,5:1 sul fondo e col testo chiaro sopra */
+  --rosso: #c2352a;
+  --grigio: #62625f;
+  --globo-mare: #dedcd6;
+  --globo-terra: #f7f6f2;
+  --globo-confine: #c2c0ba;
+  --tinta-stato: 16%;                         /* quanto colore di stato entra nel fondo di una riga o di un segmento */
+}
+
+:root[data-tema="scuro"] {
+  color-scheme: dark;
+  --fondo: #0b0b0c;
+  --pieno: #19191b;                          /* fondo equivalente dove la sfocatura manca */
+  --testo: #f5f5f3;
+  --testo-2: #bdbdb9;
+  --testo-3: #91918d;
+  --su-pieno: #0b0b0c;                       /* testo sul pulsante pieno */
+  --vetro: rgb(255 255 255 / 0.035);
+  --vetro-luce: rgb(255 255 255 / 0.1);
+  --riflesso: rgb(255 255 255 / 0.26);
+  --bordo-vetro: rgb(255 255 255 / 0.09);
+  --cella-ferma: #161618;
+  --vetro-alto: rgb(26 26 28 / 0.78);        /* menu e finestre: più coprente */
+  --bordo: rgb(255 255 255 / 0.15);
+  --bordo-tenue: rgb(255 255 255 / 0.08);
+  --bordo-forte: rgb(255 255 255 / 0.42);
+  --riempi: rgb(255 255 255 / 0.07);
+  --riempi-forte: rgb(255 255 255 / 0.14);
+  --velo: rgb(0 0 0 / 0.55);
+  --luce-1: rgb(255 255 255 / 0.17);
+  --luce-2: rgb(255 255 255 / 0.07);
+  --luce-3: rgb(255 255 255 / 0.04);
+  --sfera-chiaro: rgb(255 255 255 / 0.2);
+  --sfera-scuro: rgb(255 255 255 / 0.02);
+
+  /* stati: gli unici colori */
+  --verde: #45d685;
+  --rosso: #ff7466;
+  --grigio: #9c9c98;
+  --globo-mare: #161618;
+  --globo-terra: #2c2c2f;
+  --globo-confine: #4a4a4e;
+  --tinta-stato: 22%;
+}
+
+@media (pointer: coarse) {
+  :root { --controllo: 44px; --riga-tabella: 52px; }
+}
+@media (max-width: 767px) {
+  :root { --testata: 56px; --globo-basso: 36dvh; --nome-foglio: 180px; --colonna-n: 40px; --c-titolo: 1.75rem; }
+}
